@@ -11,6 +11,8 @@
   //
   // FEATURES
   // - v0.6.74: Gives Solar Commons staff role-specific visible work and service gestures, making resident activity legible in the shared habitat
+  // - v0.6.73: Extends regional ecological feedback to land-surface vertex colors, making soil condition visible beneath affected vegetation
+
   // - v0.6.72: Makes regional ecological stress visibly thin vegetation crowns and shrubs, with reversible per-instance scale and color updates
   // - v0.6.71: Adds a read-only Phase 4 acceptance audit and corrects the runtime version identifier to match the release
   // - v0.6.70: Adds plot-local crop-residue recovery and residue-first composting to close a bounded cultivation nutrient loop
