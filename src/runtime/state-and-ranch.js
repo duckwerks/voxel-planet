@@ -614,7 +614,7 @@
       const plot={id:"ranch-plot-"+definition.id,resource:definition.resource,label:definition.label,object:bed,cropGroup,cropMaterial,cropBaseColor:cropMaterial.color.clone(),cropStressColor:new THREE.Color(0x9a8752),soilMaterial,soilHealthyColor:new THREE.Color(0x493b2d),soilStressColor:new THREE.Color(0x756044),growthRate:definition.rate,growthProgress:0,soilMoisture:THREE.MathUtils.clamp(Number(regionalState.soilMoisture)||0,0,1),soilNutrients:THREE.MathUtils.clamp(Number(regionalState.soilNutrients)||0,0,1),visualStress:0,planted:true,harvestedUnits:0,compostedOrganicMatter:0,cropResidueOrganicMatter:0,lastHarvest:null,regionId:context.regionId};
       updateRanchPlotVisualState(plot);
       ranchCultivation.plots.set(plot.id,plot);
-      registerWorldEntity(bed,{id:plot.id,kind:"ranch-cultivation-plot",name:plot.label,owner:"lemmy-ranch",persistence:"session",material:"cultivated-soil",tags:["settlement","agriculture","cultivation","ecology","interactable"],state:{resource:plot.resource,planted:true,growthProgress:0,soilMoisture:plot.soilMoisture,soilNutrients:plot.soilNutrients,harvestedUnits:0,cropResidueOrganicMatter:0},metadata:{areaM2:42.92,regionId:plot.regionId,growthModel:"explicit-step regional soil-coupled crop proxy"}});
+      WorldService.registerEntity(bed,{id:plot.id,kind:"ranch-cultivation-plot",name:plot.label,owner:"lemmy-ranch",persistence:"session",material:"cultivated-soil",tags:["settlement","agriculture","cultivation","ecology","interactable"],state:{resource:plot.resource,planted:true,growthProgress:0,soilMoisture:plot.soilMoisture,soilNutrients:plot.soilNutrients,harvestedUnits:0,cropResidueOrganicMatter:0},metadata:{areaM2:42.92,regionId:plot.regionId,growthModel:"explicit-step regional soil-coupled crop proxy"}});
     });
     return ranchCultivation.plots.size;
   }
@@ -715,7 +715,7 @@
       }
       plot.cropGroup.scale.y=0.08+THREE.MathUtils.clamp(plot.growthProgress,0,1)*0.92;
       const plotVisual=updateRanchPlotVisualState(plot);
-      setWorldEntityState(plot.id,{growthProgress:Number(plot.growthProgress.toFixed(4)),soilMoisture:Number(plot.soilMoisture.toFixed(4)),soilNutrients:Number(plot.soilNutrients.toFixed(4)),soilCondition:plot.soilNutrients>=0.65?"fertile":plot.soilNutrients>=0.35?"moderate":"depleted",visualStress:plotVisual.stress,harvestedUnits:plot.harvestedUnits,compostedOrganicMatter:Number(plot.compostedOrganicMatter.toFixed(4)),cropResidueOrganicMatter:Number(plot.cropResidueOrganicMatter.toFixed(5)),lastHarvest:plot.lastHarvest});
+      WorldService.setEntityState(plot.id,{growthProgress:Number(plot.growthProgress.toFixed(4)),soilMoisture:Number(plot.soilMoisture.toFixed(4)),soilNutrients:Number(plot.soilNutrients.toFixed(4)),soilCondition:plot.soilNutrients>=0.65?"fertile":plot.soilNutrients>=0.35?"moderate":"depleted",visualStress:plotVisual.stress,harvestedUnits:plot.harvestedUnits,compostedOrganicMatter:Number(plot.compostedOrganicMatter.toFixed(4)),cropResidueOrganicMatter:Number(plot.cropResidueOrganicMatter.toFixed(5)),lastHarvest:plot.lastHarvest});
     }
     state.vegetationBiomass=Number(Math.max(0,biomass-biomassUsed).toFixed(4));
     state.organicMatter=Number(Math.max(0,(Number(state.organicMatter)||0)-organicUsed).toFixed(4));
@@ -756,7 +756,7 @@
         plot.compostedOrganicMatter+=cost;organicMatterUsed+=cost;restoredNutrients+=restored;plotsTreated++;
       }
       const plotVisual=updateRanchPlotVisualState(plot);
-      setWorldEntityState(plot.id,{soilNutrients:Number(plot.soilNutrients.toFixed(4)),visualStress:plotVisual.stress,soilCondition:plot.soilNutrients>=0.65?"fertile":plot.soilNutrients>=0.35?"moderate":"depleted",compostedOrganicMatter:Number(plot.compostedOrganicMatter.toFixed(4)),cropResidueOrganicMatter:Number(plot.cropResidueOrganicMatter.toFixed(5))});
+      WorldService.setEntityState(plot.id,{soilNutrients:Number(plot.soilNutrients.toFixed(4)),visualStress:plotVisual.stress,soilCondition:plot.soilNutrients>=0.65?"fertile":plot.soilNutrients>=0.35?"moderate":"depleted",compostedOrganicMatter:Number(plot.compostedOrganicMatter.toFixed(4)),cropResidueOrganicMatter:Number(plot.cropResidueOrganicMatter.toFixed(5))});
       items.push({id:plot.id,label:plot.label,soilNutrients:Number(plot.soilNutrients.toFixed(3)),compostApplied:Number(cost.toFixed(5))});
     }
     state.organicMatter=Number(Math.max(0,available-organicMatterUsed).toFixed(5));
