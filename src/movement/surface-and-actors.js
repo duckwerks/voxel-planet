@@ -1026,7 +1026,7 @@
     moonWorld.updateWorldMatrix(true,false);
     const fromWorld=moonWorld.localToWorld(pos.clone()),targetWorld=moonWorld.localToWorld(nextNormal.clone());
     const roverUp=fromWorld.clone().sub(moonWorld.getWorldPosition(new THREE.Vector3())).normalize();
-    const resolved=resolvePhysicalActorStep({from:fromWorld.toArray(),to:targetWorld.toArray(),up:roverUp.toArray(),
+    const resolved=PhysicalActorMovementService.resolveStep({from:fromWorld.toArray(),to:targetWorld.toArray(),up:roverUp.toArray(),
       radius:BUGGY_COLLISION_RADIUS,height:2.2,maxSubstepDistance:0.3,exclude:[havenBuggy]});
     const resolvedLocal=moonWorld.worldToLocal(new THREE.Vector3(...resolved.position)),resolvedNormal=resolvedLocal.clone().normalize();
     const resolvedTerrain=moonTerrainProfile(resolvedNormal.x,resolvedNormal.y,resolvedNormal.z);
@@ -1258,7 +1258,7 @@
           const fromWorld=parent.localToWorld(anchor.clone());
           const toWorld=parent.localToWorld(stepLocal.clone());
           const worldUp=normal.clone().transformDirection(parent.matrixWorld);
-          const resolved=resolvePhysicalActorStep({
+          const resolved=PhysicalActorMovementService.resolveStep({
             from:fromWorld.toArray(),to:toWorld.toArray(),up:worldUp.toArray(),
             radius:creature.kind==="grazer"?0.58:0.42,
             height:creature.kind==="grazer"?1.65:1.12,
