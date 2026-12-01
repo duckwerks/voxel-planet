@@ -15,6 +15,7 @@
     "src/actors/fauna-world-publication-service.js",
     "src/runtime/state-and-ranch.js",
     "src/core/physics.js",
+    "src/actors/actor-support-query-service.js",
     "src/actors/physical-actor-movement-service.js",
     "src/actors/actor-physics-service.js",
     "src/actors/fauna-physics-observation-service.js",
