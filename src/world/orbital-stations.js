@@ -105,7 +105,7 @@
       environment:{climate:"managed-temperate",air:"pressurized",water:"recycled",light:"solar-filtered"},
       flora:{trees:5,understoryPlants:26}, fauna:{grazers:2,hoppers:2,gliders:2}
     };
-    registerWorldEntity(dome,{id:"habitat:solar-commons-geode",kind:"ecological-habitat",name:"Solar Commons Biosphere",tags:["ecology","habitat","biodome","enclosed-environment"],persistence:"world",material:"geodesic-glass",metadata:dome.userData.krEcologicalHabitat,state:{active:true,interiorEcology:true}});
+    WorldService.registerEntity(dome,{id:"habitat:solar-commons-geode",kind:"ecological-habitat",name:"Solar Commons Biosphere",tags:["ecology","habitat","biodome","enclosed-environment"],persistence:"world",material:"geodesic-glass",metadata:dome.userData.krEcologicalHabitat,state:{active:true,interiorEcology:true}});
 
     // True triangular geodesic hemisphere: subdivided icosahedron, glass panels and shared struts.
     const phi=(1+Math.sqrt(5))/2;
@@ -222,26 +222,26 @@
       const id=habitatId+":flora:"+plant.kind+"-"+String(index+1).padStart(3,"0");
       plant.group.name=id;
       plant.group.userData.krEcologyResident={id,category:"flora",species:plant.kind,habitatId};
-      registerWorldEntity(plant.group,{id,kind:"ecological-resident",name:plant.kind==="tree"?"Solar Commons Tree":"Solar Commons Understory Plant",parentId:habitatId,tags:["ecology","habitat-resident","flora",plant.kind],persistence:"world",material:"living-plant",metadata:{category:"flora",species:plant.kind,habitatId,phase:plant.phase},state:{alive:true}});
+      WorldService.registerEntity(plant.group,{id,kind:"ecological-resident",name:plant.kind==="tree"?"Solar Commons Tree":"Solar Commons Understory Plant",parentId:habitatId,tags:["ecology","habitat-resident","flora",plant.kind],persistence:"world",material:"living-plant",metadata:{category:"flora",species:plant.kind,habitatId,phase:plant.phase},state:{alive:true}});
       residentRecords.push({id,category:"flora",species:plant.kind,object:plant.group});
     });
     animals.forEach((animal,index)=>{
       const id=habitatId+":fauna:"+animal.kind+"-"+String(index+1).padStart(3,"0");
       animal.group.name=id;
       animal.group.userData.krEcologyResident={id,category:"fauna",species:animal.kind,habitatId};
-      registerWorldEntity(animal.group,{id,kind:"ecological-resident",name:"Solar Commons "+animal.kind, parentId:habitatId,tags:["ecology","habitat-resident","fauna",animal.kind],persistence:"world",material:"living-organism",metadata:{category:"fauna",species:animal.kind,habitatId},state:{alive:true,behavior:"ambient"}});
+      WorldService.registerEntity(animal.group,{id,kind:"ecological-resident",name:"Solar Commons "+animal.kind, parentId:habitatId,tags:["ecology","habitat-resident","fauna",animal.kind],persistence:"world",material:"living-organism",metadata:{category:"fauna",species:animal.kind,habitatId},state:{alive:true,behavior:"ambient"}});
       residentRecords.push({id,category:"fauna",species:animal.kind,object:animal.group});
     });
     npcs.forEach((npc,index)=>{
       const id=habitatId+":staff:"+npc.name.toLowerCase();
       npc.group.name=id;
       npc.group.userData.krEcologyResident={id,category:"staff",role:npc.dialogueLines&&npc.dialogueLines[0]||"habitat staff",habitatId};
-      registerWorldEntity(npc.group,{id,kind:"ecological-resident",name:"Solar Commons "+npc.name,parentId:habitatId,tags:["ecology","habitat-resident","staff","npc"],persistence:"world",material:"living-person",metadata:{category:"staff",role:npc.name,habitatId},state:{alive:true,interactive:true}});
+      WorldService.registerEntity(npc.group,{id,kind:"ecological-resident",name:"Solar Commons "+npc.name,parentId:habitatId,tags:["ecology","habitat-resident","staff","npc"],persistence:"world",material:"living-person",metadata:{category:"staff",role:npc.name,habitatId},state:{alive:true,interactive:true}});
       residentRecords.push({id,category:"staff",species:npc.name,object:npc.group});
     });
     dome.userData.krEcologicalHabitat.residentIds=residentRecords.map(record=>record.id);
     dome.userData.krEcologicalHabitat.population={flora:plants.length,fauna:animals.length,staff:npcs.length,total:residentRecords.length};
-    registerWorldEntity(dome,{id:habitatId,kind:"ecological-habitat",name:"Solar Commons Biosphere",tags:["ecology","habitat","biodome","enclosed-environment"],persistence:"world",material:"geodesic-glass",metadata:dome.userData.krEcologicalHabitat,state:{active:true,interiorEcology:true,population:dome.userData.krEcologicalHabitat.population}});
+    WorldService.registerEntity(dome,{id:habitatId,kind:"ecological-habitat",name:"Solar Commons Biosphere",tags:["ecology","habitat","biodome","enclosed-environment"],persistence:"world",material:"geodesic-glass",metadata:dome.userData.krEcologicalHabitat,state:{active:true,interiorEcology:true,population:dome.userData.krEcologicalHabitat.population}});
     g.userData.biosphere.residents=residentRecords;
     return g;
   }
