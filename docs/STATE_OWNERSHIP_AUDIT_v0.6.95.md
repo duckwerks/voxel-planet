@@ -68,11 +68,33 @@ The new `ControlService` owns no state and does not replace keyboard/touch input
 - Treat `returnHome()` and boarding/disembarking as lifecycle commands crossing several domains; do not split them casually.
 - Preserve the current ordered-fragment build and single-file CyTube artifact.
 
+## Completed camera command audit
+
+The camera command inventory is now documented in [CAMERA_COMMAND_CONTRACTS_v0.6.95.md](CAMERA_COMMAND_CONTRACTS_v0.6.95.md). It covers all direct `cameraMode` writes and every `recenterCamera()` / `toggleCameraMode()` call site in the 30-fragment manifest. The result is to keep `CameraService` read-only: the existing commands are already shared across touch UI, keyboard, agent actions and lifecycle code, while mode assignments remain tied to branch-specific transition side effects. A second command facade would currently be an alias rather than a meaningful ownership boundary.
+
+## Locomotion state write inventory
+
+The following is a static writer inventory across all 30 fragments for the bounded state group `onFoot`, `playerInSpaceFlight`, `playerGrounded`, `playerSupportFrame`, `playerHeading`, `playerUp`, and `playerFlightForward`.
+
+| State | Declaration | Writers / mutation sites | Ownership observation |
+|---|---|---|---|
+| `onFoot` | `src/core/physics.js:410` | `src/movement/flight-state.js:20`; `src/movement/surface-and-actors.js:777, 796, 816, 853, 910`; `src/agents/character-and-ecology-api.js:37`; `src/runtime/initialize.js:167` | Mode flag is changed by home, disembark, boarding/vehicle transitions, character API and initialization. Not movement-file-owned. |
+| `playerInSpaceFlight` | `src/runtime/state-and-ranch.js:818` | `src/movement/surface-and-actors.js:778, 797, 817, 857, 911`; `src/movement/kinetic-field-and-flight.js:108, 169`; `src/vehicles/spacecraft.js` (vehicle/boat transitions); `src/agents/character-and-ecology-api.js:31` | Mode is coordinated with grounding, avatar visibility, vehicle and flight velocity state. |
+| `playerGrounded` | `src/core/physics.js:421` | `src/movement/surface-and-actors.js:776, 793, 813, 841, 912`; `src/movement/kinetic-field-and-flight.js:106, 111, 228, 237, 248, 261, 279`; `src/vehicles/spacecraft.js` (boarding/docking); `src/agents/character-and-ecology-api.js:30`; `src/runtime/initialize.js:167` | Shared support/physics state; writers span surface support, flight, landing, vehicle transitions and API lifecycle. |
+| `playerSupportFrame` | `src/core/physics.js:423` | `src/movement/surface-and-actors.js:162, 172` | Narrower ownership: support-frame capture/reset lives with surface support handling, though the value is declared in the broad physics state block. |
+| `playerHeading` | `src/core/physics.js:426` | `src/world/world-registry.js:490` (gravity-frame rotation); `src/movement/surface-and-actors.js:766-767, 775, 792, 812, 849, 997`; `src/movement/kinetic-field-and-flight.js:104-105`; `src/vehicles/spacecraft.js` (vehicle/station orientation transitions); `src/agents/character-and-ecology-api.js:57, 68`; `src/runtime/initialize.js:166` | Orientation is shared across gravity-frame changes, movement, vehicles and character API. |
+| `playerUp` | `src/core/physics.js:428` | `src/world/world-registry.js:490`; `src/movement/surface-and-actors.js:767, 775, 791, 811, 840, 995`; `src/movement/kinetic-field-and-flight.js:28, 67, 76, 86, 99, 197, 254, 259, 281, 305`; `src/vehicles/spacecraft.js` (vehicle/station orientation transitions); `src/agents/character-and-ecology-api.js:52, 64`; `src/runtime/initialize.js:166` | Core gravity-relative orientation vector; mutated by world gravity changes, movement, landing, vehicles and API lifecycle. |
+| `playerFlightForward` | `src/core/physics.js:427` | `src/world/world-registry.js:491`; `src/movement/surface-and-actors.js:766, 775, 792, 812, 850, 998`; `src/movement/kinetic-field-and-flight.js:26, 31, 37, 170`; `src/agents/character-and-ecology-api.js:57, 68`; `src/runtime/initialize.js:166` | Flight heading is coupled to gravity-frame changes and both surface/flight orientation initialization. |
+
+### Locomotion boundary decision
+
+Do not introduce a mutable `LocomotionService` yet. The state group is not owned by one behavior cluster: `onFoot` and `playerInSpaceFlight` are lifecycle mode flags; grounded/support state is shared with the authoritative physics/support implementation; orientation vectors are changed by movement and by world-registry gravity-frame updates; vehicles and the character API also initialize them. A facade that only republishes these live mutable values would violate the existing no-broad-PlayerService constraint, while a write-command facade would need to absorb multiple lifecycle transitions and preserve their current ordering.
+
+The safe next seam is narrower: keep the existing `WorldService` as the authority for spatial/support/actor-physics queries, and keep lifecycle orchestration in its existing owners. Before extracting any locomotion commands, audit the frame-loop order and the full boarding/disembarking/landing state transitions. Candidate future work is a read-only locomotion snapshot only if a real consumer needs a stable observation contract; do not add it speculatively.
+
 ## Next bounded investigation
 
-The camera cluster now has its own read/write matrix in [CAMERA_STATE_AUDIT_v0.6.95.md](CAMERA_STATE_AUDIT_v0.6.95.md), and a read-only `CameraService` observation seam has been added. Do not move camera state or change camera writers yet.
-
-Next, map the lifecycle command contracts around recentering, camera-mode toggling, surface/vehicle transitions, and ship transitions. After those side effects are explicit, continue with a detailed read/write matrix for player locomotion state (`onFoot`, `playerInSpaceFlight`, `playerGrounded`, `playerSupportFrame`, `playerHeading`, `playerUp`, and `playerFlightForward`) and spacecraft/landing state (`velocity`, `shipParked`, `landingState`, `landingDestination`, and `shipTerrainContact`). For each, record every reader, writer, lifecycle transition, and frame-loop ordering dependency before proposing a facade.
+Map the lifecycle command contracts for boarding/disembarking, vehicle transitions, planetary landing, Kinetic Field takeoff/landing, and gravity-frame changes. Specifically record the order in which the player parent/transform, `playerUp` / heading vectors, grounded/support state, flight mode, avatar visibility, and UI controls are changed. Then inspect the main animation/update loop ordering to identify the authoritative frame boundary. Do not move state or alter movement algorithms until those contracts are explicit.
 
 ## Validation status
 
