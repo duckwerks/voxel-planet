@@ -8,8 +8,11 @@ const PhysicalBodyRegistryService = (() => {
     if(!object)return null;
     const id=String(profile.id||object.name||("physical-"+object.uuid)),massKg=Math.max(0,Number(profile.massKg??1));
     const record={id,object,kind:profile.kind||"object",massKg,densityKgM3:Math.max(0,Number(profile.densityKgM3??1000)),structuralStrength:Math.max(0,Number(profile.structuralStrength??1)),material:profile.material||"unknown",instanceId:Number.isInteger(profile.instanceId)?profile.instanceId:null,localPosition:profile.localPosition||null};
-    bodies.set(id,record);
+    // Publish to the authoritative world registry before mutating the
+    // physical-body ledger. If identity validation rejects publication, the
+    // previous body record (if any) remains intact.
     WorldService.registerEntity(object,{...record,id,kind:profile.worldKind||record.kind,representation:record.instanceId===null?"three-object3d":"instanced-mesh-instance",tags:Array.isArray(profile.worldTags)?profile.worldTags:["physical"],metadata:profile.worldMetadata||{},state:profile.worldState||{},persistence:"session"});
+    bodies.set(id,record);
     if(object.userData&&record.instanceId===null)object.userData.krPhysics={id,kind:record.kind,massKg,densityKgM3:record.densityKgM3,structuralStrength:record.structuralStrength,material:record.material};
     return record;
   }
