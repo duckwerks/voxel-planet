@@ -873,11 +873,11 @@
     // ---- Unified control + observation API (humans, scripts, LLM agents) ----
     state: getAgentState,
     input: {
-      set: setAgentIntent,
-      clear: clearAgentIntent,
-      current() { return { ...controlFrameIntent }; },
-      get agentIntent() { return { ...agentControl.intent }; },
-      get mode() { return getControlMode(); },
+      set: ControlService.setIntent,
+      clear: ControlService.clearIntent,
+      current() { return ControlService.frameIntent; },
+      get agentIntent() { return ControlService.agentIntent; },
+      get mode() { return ControlService.mode; },
       schema: INTENT_FIELDS
     },
     actions: { list: ActionService.list, run: ActionService.execute, define: ActionService.register },
