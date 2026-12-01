@@ -128,7 +128,11 @@
         importedScene=gltf&&gltf.scene;
         if(destroyed)throw new Error("Kepler Reach was closed during import.");
         if(!gltf||!gltf.scene)throw new Error("The selected GLB has no scene.");
-        if(generation!==importGeneration)return;
+        if(generation!==importGeneration){
+          if(importedScene)disposeWorkshopObject(importedScene);
+          importedScene=null;
+          return;
+        }
         const spec={
           id:"local-player-ship-"+Date.now(),
           url:"local-file://"+encodeURIComponent(selected.name),
@@ -142,7 +146,6 @@
         const dimensions=new THREE.Vector3();bounds.getSize(dimensions);
         candidate.position.copy(ship.position).add(new THREE.Vector3(24,0,0));
         scene.add(candidate);
-        updatePreviewTransform();
         if(destroyed||generation!==importGeneration){
           disposeWorkshopObject(candidate);
           candidate=null;
@@ -151,6 +154,13 @@
         const previousPreview=modelWorkshopPreview;
         modelWorkshopPreview=candidate;
         candidate=null;
+        try{
+          updatePreviewTransform();
+        }catch(transformError){
+          candidate=modelWorkshopPreview;
+          modelWorkshopPreview=previousPreview;
+          throw transformError;
+        }
         if(previousPreview)disposeWorkshopObject(previousPreview);
         status.textContent="PREVIEW READY: "+selected.name+" // normalized size "+dimensions.x.toFixed(1)+" × "+dimensions.y.toFixed(1)+" × "+dimensions.z.toFixed(1)+" units. Adjust orientation/size, then apply.";
       }catch(error){
