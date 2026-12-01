@@ -217,6 +217,66 @@ const FaunaEcologyService = (() => {
     };
   }
 
+  function advancePredatorPrey(regionId,elapsedHours) {
+    const inRegion=creature=>{
+      if(!creature.group||!creature.group.parent)return false;
+      creature.group.updateWorldMatrix(true,false);
+      const wp=creature.group.getWorldPosition(new THREE.Vector3());
+      const lp=planetWorld.worldToLocal(wp.clone());
+      return PlanetaryEcologyService.regionIdentity("haven",lp.normalize())===regionId;
+    };
+    const predators=ambientFauna.filter(creature=>creature.kind==="stalker"&&inRegion(creature));
+    const prey=ambientFauna.filter(creature=>(creature.kind==="grazer"||creature.kind==="hopper")&&inRegion(creature));
+    const hunts=[],deaths=[];
+    for(const predator of predators) {
+      const needs=predator.ecologyNeeds||(predator.ecologyNeeds={hunger:0.35,energy:0.9,health:1,condition:"healthy",ageHours:720,juvenile:false});
+      predator.huntingCooldownHours=Math.max(0,(predator.huntingCooldownHours||0)-elapsedHours);
+      needs.hunger=THREE.MathUtils.clamp(needs.hunger+elapsedHours*0.014,0,1);
+      needs.energy=THREE.MathUtils.clamp(needs.energy-elapsedHours*0.003,0,1);
+      let target=null,targetDistance=Infinity;
+      for(const candidate of prey) {
+        if(!ambientFauna.includes(candidate)||!candidate.group||!candidate.group.parent)continue;
+        const distance=predator.locomotion.position.distanceTo(candidate.locomotion.position);
+        if(distance<targetDistance){target=candidate;targetDistance=distance;}
+      }
+      let outcome="searching";
+      if(target&&targetDistance<=8&&predator.huntingCooldownHours<=0&&needs.hunger>=0.38) {
+        // A bounded hunt event: only one prey per predator per explicit step.
+        // Nearby prey have a deterministic escape chance based on distance.
+        const escapeThreshold=targetDistance<3?0.12:(targetDistance<5?0.34:0.58);
+        const roll=((predator.id.length*17+target.id.length*31+Math.floor((predator.ecologyNeeds.ageHours||0)+elapsedHours)*13)%100)/100;
+        predator.huntingCooldownHours=12;
+        if(roll>=escapeThreshold) {
+          if(target.group&&target.group.parent)target.group.parent.remove(target.group);
+          const index=ambientFauna.indexOf(target);if(index>=0)ambientFauna.splice(index,1);
+          prey.splice(prey.indexOf(target),1);
+          needs.hunger=Math.max(0,needs.hunger-0.62);
+          needs.energy=THREE.MathUtils.clamp(needs.energy+0.28,0,1);
+          needs.health=THREE.MathUtils.clamp(needs.health+0.035,0,1);
+          needs.lastMeal="prey";
+          outcome="successful-hunt";
+          deaths.push({id:target.id,species:target.kind,regionId,cause:"predation",predatorId:predator.id});
+        } else outcome="prey-escaped";
+        hunts.push({predatorId:predator.id,preyId:target.id,preySpecies:target.kind,distanceM:Number(targetDistance.toFixed(2)),outcome});
+      } else if(target&&targetDistance<=18) {
+        predator.state="stalking";
+        outcome="stalking";
+      }
+      if(needs.hunger>0.78)needs.health=THREE.MathUtils.clamp(needs.health-elapsedHours*0.0018*(needs.hunger-0.72),0,1);
+      else if(needs.hunger<0.4)needs.health=THREE.MathUtils.clamp(needs.health+elapsedHours*0.0005,0,1);
+      needs.condition=needs.health<0.35?"critical":(needs.hunger>0.75?"hungry":(needs.energy<0.2?"exhausted":"healthy"));
+      predator.predatorObservation={role:"predator",state:outcome,targetId:target?target.id:null,targetDistanceM:Number.isFinite(targetDistance)?Number(targetDistance.toFixed(2)):null,huntingCooldownHours:predator.huntingCooldownHours};
+    }
+    for(const predator of predators) {
+      const needs=predator.ecologyNeeds;
+      if(needs.health>0.045)continue;
+      if(predator.group&&predator.group.parent)predator.group.parent.remove(predator.group);
+      const index=ambientFauna.indexOf(predator);if(index>=0)ambientFauna.splice(index,1);
+      deaths.push({id:predator.id,species:"stalker",regionId,cause:"starvation_or_illness"});
+    }
+    return {predatorCount:predators.filter(item=>ambientFauna.includes(item)).length,preyCount:prey.length,hunts,successfulHunts:hunts.filter(item=>item.outcome==="successful-hunt").length,deaths,model:"regional explicit-step hunting; predators target nearby grazers and hoppers, prey may escape, and successful hunts remove prey and restore predator condition"};
+  }
+
   return Object.freeze({
 
     countInRegion: planetaryFaunaInRegion,
