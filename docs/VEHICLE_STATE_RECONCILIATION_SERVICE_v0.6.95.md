@@ -18,3 +18,7 @@ The report includes per-vehicle consistency, mismatched fields, expected values 
 - No automatic repairs, action execution, boarding, disembarking, movement, or state mutation occur.
 
 Fields compared: `occupied`, `occupantCount`, `occupants`, `operator`, `controller`, `claimedBy`, and `occupancyMode`.
+
+## Agent state integration
+
+The standard `KeplerReach.state()` and `KeplerReach.agent.state()` snapshots now include `vehicleReconciliation`, the same read-only report returned by `KeplerReach.vehicles.reconcile()`. The existing `vehicleInteractions` field remains unchanged and continues to describe nearby actionable interactions. Reconciliation performs no writes and does not advance simulation.

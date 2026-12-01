@@ -379,6 +379,7 @@
       rover: havenBuggy ? { driving: buggyMode, occupants: Array.from(havenBuggy.userData.occupants ? havenBuggy.userData.occupants.values() : []).map(o => ({ id: o.id, type: o.type, label: o.label, slot: o.slot })) } : null,
       nearby: nearbyEntities(frame, 160, 14),
       vehicleInteractions: VehicleInteractionService.observe(frame),
+      vehicleReconciliation: VehicleStateReconciliationService.reconcile(),
       destinations: destinationsList(frame),
       events: statusLog.slice(-12),
       kineticField: kineticFieldInfo(),
@@ -417,6 +418,7 @@
           "character claims a roster character (human, agent or script controllers); the local avatar becomes that character.",
           "Every call returns { ok, state } where state is the same JSON as KeplerReach.state().",
           "state.destinations lists every curated landing site/dock with position, distance, bearing and how to reach it; state.events is the recent HUD message log; state.kineticField says whether you can launch here and why not; state.location.structure names the structure you are standing on.",
+          "state.vehicleInteractions lists currently available nearby vehicle actions; state.vehicleReconciliation reports read-only consistency between legacy occupancy and One World publication for each supported vehicle.",
           "Claiming a character as 'agent' or 'script' locks the local human's movement input; it is handed back automatically after 20 s without agent input, or immediately with KeplerReach.characters.reclaim()."
         ]
       }
