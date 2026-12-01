@@ -40,3 +40,17 @@ Controller handoffs likewise require successful publication. If the updated
 identity cannot be published, the previous claim is restored, vehicle occupancy
 is refreshed, and the prior identity is best-effort republished. The handoff
 returns `PUBLICATION_FAILED` rather than reporting success.
+
+## Release and cleanup verification
+
+Releasing a character now verifies that its `character:<id>` One World record
+is absent after removal. A missing record is treated as already-clean; a removal
+exception or surviving record returns `WORLD_REMOVAL_FAILED` with
+`released: true`, because the ownership claim and embodied NPC visibility have
+already transitioned. When the released identity leaves Explorer active, the
+coordinator validates Explorer's One World publication before returning success.
+A failed Explorer publication returns `PUBLICATION_FAILED` with
+`released: true` and `activeCharacter: "explorer"`; it does not falsely claim
+that world publication succeeded. Repeated release attempts remain harmless:
+a character without a claim returns `NOT_CLAIMED` without changing the active
+identity or controller intent.

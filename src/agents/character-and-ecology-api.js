@@ -132,8 +132,29 @@
     // Claim and active-character changes affect the published vehicle operator.
     // Refresh after the identity transition so One World cannot retain the released claim.
     VehicleOccupancyPublicationService.refresh();
-    CharacterWorldPublicationService.remove(id);
-    if (CharacterOwnershipService.activeId === "explorer") publishActiveCharacterWorldIdentity();
+
+    // A release is not complete until the outgoing One World identity is gone.
+    // A missing record is already clean; a thrown removal or surviving record
+    // must be reported instead of silently claiming cleanup succeeded.
+    let removalFailed = false;
+    try {
+      CharacterWorldPublicationService.remove(id);
+      removalFailed = !!WorldService.getEntity("character:" + id);
+    } catch (_) {
+      removalFailed = true;
+    }
+    if (removalFailed) return { ok: false, error: "WORLD_REMOVAL_FAILED", id, released: true };
+
+    // Explorer is the embodied fallback after an active character is released.
+    // Validate the publication just as claim/handoff do; never report a clean
+    // release while the active identity has no corresponding One World record.
+    if (CharacterOwnershipService.activeId === "explorer") {
+      let explorerPublication = null;
+      try { explorerPublication = publishActiveCharacterWorldIdentity(); } catch (_) { /* surfaced below */ }
+      if (!explorerPublication) {
+        return { ok: false, error: "PUBLICATION_FAILED", id, released: true, activeCharacter: "explorer" };
+      }
+    }
     if (!silent) setStatus("CHARACTER RELEASED // " + (c ? c.name.toUpperCase() : id));
     return { ok: true };
   }
