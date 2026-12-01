@@ -84,6 +84,28 @@ This removes that consumer's direct dependency on the registry's legacy wrapper 
 
 No harvest formula, distance check, inventory mutation, regrowth behavior, visual operation, or entity-registration payload was changed. This is a consumer migration only.
 
+## Broader WorldService consumer migration
+
+The registry-consumer audit has now migrated ordinary subsystem reads and writes to the existing facade:
+
+| Consumer | Migrated operations |
+|---|---|
+| `src/world/haven-settlement.js` | resource lookup, registration and harvest removal |
+| `src/world/orbital-stations.js` | habitat, flora, fauna and resident registration |
+| `src/world/terrain-and-hydrology.js` | lake and river entity registration |
+| `src/movement/surface-and-actors.js` | walkable support-surface registration |
+| `src/runtime/state-and-ranch.js` | cultivation-plot registration and state updates |
+| `src/core/physics.js` | solid collider and support-surface registration |
+| `src/ui/base-and-panels.js` | entity lookup |
+| `src/actors/ecology-visual-adapter.js` | entity lookup for visual appearance updates |
+| `src/runtime/public-api-and-disposal.js` | internal entity queries, lookup, registration and removal |
+
+These calls now use `WorldService` methods. The facade still delegates to the same registry functions; this migration changes the dependency path, not entity identity, indexing, lifecycle, collision, support, transform, or simulation behavior.
+
+### Deliberately retained direct registry access
+
+The registry implementation in `src/core/world-registry.js` remains the owner and necessarily accesses its own maps and functions directly. The public API in `src/runtime/public-api-and-disposal.js` also retains legacy `KeplerReach.world` aliases and a few low-level diagnostic counters for compatibility and detailed collision statistics. Those are intentional public/diagnostic surfaces, not ordinary subsystem consumers. Do not remove or reshape them as part of this migration.
+
 ## Locomotion state write inventory
 
 The following is a static writer inventory across all 30 fragments for the bounded state group `onFoot`, `playerInSpaceFlight`, `playerGrounded`, `playerSupportFrame`, `playerHeading`, `playerUp`, and `playerFlightForward`.
