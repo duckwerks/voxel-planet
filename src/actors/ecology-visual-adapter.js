@@ -3,7 +3,7 @@
 // The world registry remains the sole owner of entity identity and lifecycle.
 const EcologyVisualService = Object.freeze({
   apply(entityId, category, value, stressed=false) {
-    const entity=worldEntities.get(String(entityId));
+    const entity=WorldService.getEntity(String(entityId));
     const object=entity&&entity.object&&entity.object.isObject3D?entity.object:null;
     if(!object)return false;
     if(!object.userData.krEcologyVisualBaseScale)object.userData.krEcologyVisualBaseScale=object.scale.toArray();
@@ -22,7 +22,7 @@ const EcologyVisualService = Object.freeze({
     return true;
   },
   getState(entityId) {
-    const entity=worldEntities.get(String(entityId));
+    const entity=WorldService.getEntity(String(entityId));
     const value=entity&&entity.object&&entity.object.isObject3D?entity.object.userData.krEcologyVisualState:null;
     return value?{...value}:null;
   }
