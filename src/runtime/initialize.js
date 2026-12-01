@@ -262,7 +262,7 @@
           updateSaloonPerformers(time);
           updateLastStopPerformers(time);
           updateSolarCommonsLife(time);
-          updateAvatarAnimation(time);
+          CharacterAnimationService.update(time);
           updateEquipment(delta,time);
           restoreAgentControls();
           runControllables(delta);

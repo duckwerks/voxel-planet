@@ -63,7 +63,6 @@
   let georgeExplorer = null; // { root, mixer, clips, proceduralHidden: [] }
     let trashCanExplorer = null;
   let activeExplorerCharacter = "original";
-  let lastGeorgeAnimTime = 0;
   const explorerEquipment = {thrusting:false,gun:null,muzzle:null,proceduralGunParent:null,proceduralGunPosition:null,proceduralGunRotation:null,proceduralGunScale:null,targets:[],beams:[],shots:0,hits:0,oreMined:0};
 
   // ============================================================
