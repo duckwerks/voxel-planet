@@ -19,6 +19,7 @@
     "src/actors/physical-actor-movement-service.js",
     "src/actors/actor-physics-service.js",
     "src/actors/fauna-physics-observation-service.js",
+    "src/actors/fauna-behavior-service.js",
     "src/ui/base-and-panels.js",
     "src/ui/status.js",
     "src/ui/mobile-controls.js",
