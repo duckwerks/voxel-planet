@@ -1,0 +1,23 @@
+// Mirrors live legacy occupancy into One World; it owns no occupant ledger.
+const VehicleOccupancyPublicationService = Object.freeze({
+  refresh() {
+    const characterId=typeof CharacterOwnershipService!=="undefined"&&CharacterOwnershipService.activeId
+      ?String(CharacterOwnershipService.activeId):"explorer";
+    const player=role=>({id:characterId,characterId,type:"character",role});
+    const publish=(id,occupants,mode)=>{
+      const list=occupants.filter(Boolean);
+      return WorldService.setEntityState(id,{occupied:list.length>0,occupantCount:list.length,occupants:list.map(o=>({...o})),operator:list.find(o=>o.role==="driver"||o.role==="pilot")?.id||null,occupancyMode:mode||"unoccupied"});
+    };
+    const roverEntries=havenBuggy&&havenBuggy.userData&&havenBuggy.userData.occupants instanceof Map
+      ?Array.from(havenBuggy.userData.occupants.values()).map(o=>({id:String(o.id),type:String(o.type||"unknown"),label:String(o.label||o.id),role:o.slot==="driver"?"driver":o.slot==="passenger"?"passenger":o.slot||"cargo"})):[];
+    const shipOccupants=playerSeatedInShip?[player("pilot")]:[];
+    const boatOccupants=maritimeDriving&&maritimeDrivingType==="boat"?[player("driver")]:maritimeOnBoat?[player("passenger")]:[];
+    const jetskiOccupants=maritimeDriving&&maritimeDrivingType==="jetski"?[player("driver")]:[];
+    return {
+      spaceRV:publish("space-rv",shipOccupants,shipOccupants.length?"piloted":"unoccupied"),
+      rover:publish("haven-rover",roverEntries,roverEntries.length?"occupied":"unoccupied"),
+      passengerLaunch:publish("haven-passenger-launch",boatOccupants,maritimeDriving&&maritimeDrivingType==="boat"?"underway":maritimeOnBoat?"boarded":"unoccupied"),
+      personalWatercraft:publish("haven-personal-watercraft",jetskiOccupants,jetskiOccupants.length?"underway":"unoccupied")
+    };
+  }
+});

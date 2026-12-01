@@ -8,6 +8,7 @@
   function resetToOnFootState() {
     if (buggyMode) { try { exitBuggy(); } catch (_) { buggyMode = false; } }
     maritimeDriving = false; maritimeOnBoat = false;
+    VehicleOccupancyPublicationService.refresh();
     if (playerAvatar.parent !== scene) scene.attach(playerAvatar);
     playerSeatedInShip = false;
     playerGrounded = true; playerVerticalSpeed = 0; playerAirHeight = 0;

@@ -770,8 +770,8 @@
   function disembark() {
     if (landingState !== "landed" || onFoot || !playerAvatar || !ship) return;
     if(activeLandingBody==="port"&&havenPortRoot){
-      stationInteriorMode=true;stationWalkRoot=havenPortRoot;activeSurfaceBody="haven";maritimeOnBoat=false;maritimeDriving=false;
-      if(playerAvatar.parent!==scene)scene.attach(playerAvatar);playerSeatedInShip=false;playerAvatar.position.copy(havenPortRoot.localToWorld(new THREE.Vector3(0,3.15,17)));
+      stationInteriorMode=true;stationWalkRoot=havenPortRoot;activeSurfaceBody="haven";maritimeOnBoat=false;maritimeDriving=false;VehicleOccupancyPublicationService.refresh();
+      if(playerAvatar.parent!==scene)scene.attach(playerAvatar);playerSeatedInShip=false;VehicleOccupancyPublicationService.refresh();playerAvatar.position.copy(havenPortRoot.localToWorld(new THREE.Vector3(0,3.15,17)));
       const q=havenPortRoot.getWorldQuaternion(new THREE.Quaternion());playerUp.set(0,1,0).applyQuaternion(q).normalize();playerHeading.set(0,0,-1).applyQuaternion(q).normalize();playerFlightForward.copy(playerHeading);
       playerGrounded=true;playerVerticalSpeed=0;playerAirHeight=0;recenterCamera();cameraMode="third";if(cameraButton)cameraButton.style.display="none";
       if(lookPad)lookPad.style.display="grid";if(mobile)mobile.style.display="block";try{clearMoveKeys();releaseMoveStick();syncControlChrome();}catch(_){}try{clearMoveKeys();releaseMoveStick();syncControlChrome();}catch(_){}orientAvatar();onFoot=true;avatarIsWalking=false;playerAvatar.visible=true;ship.visible=true;
@@ -785,7 +785,7 @@
     if(activeLandingBody==="last"&&lastStopDinerRef){
       stationInteriorMode=true;stationWalkRoot=lastStopDinerRef;activeSurfaceBody="haven";
       if(playerAvatar.parent!==scene)scene.attach(playerAvatar);
-      playerSeatedInShip=false;
+      playerSeatedInShip=false;VehicleOccupancyPublicationService.refresh();
       playerAvatar.position.copy(lastStopDinerRef.localToWorld(new THREE.Vector3(82,5.9,12)));
       const lsQ=lastStopDinerRef.getWorldQuaternion(new THREE.Quaternion());
       playerUp.set(0,1,0).applyQuaternion(lsQ).normalize();
@@ -805,7 +805,7 @@
     if(activeLandingBody==="solar"&&solarHabitatStation){
       stationInteriorMode=true;stationWalkRoot=solarHabitatStation;activeSurfaceBody="haven";
       if(playerAvatar.parent!==scene)scene.attach(playerAvatar);
-      playerSeatedInShip=false;
+      playerSeatedInShip=false;VehicleOccupancyPublicationService.refresh();
       playerAvatar.position.copy(solarHabitatStation.localToWorld(new THREE.Vector3(112,5.9,-18)));
       const stationQ=solarHabitatStation.getWorldQuaternion(new THREE.Quaternion());
       playerUp.set(0,1,0).applyQuaternion(stationQ).normalize();
@@ -835,7 +835,7 @@
     const surface = sampleSurface(spawn);
 
     if(playerAvatar.parent!==scene)scene.attach(playerAvatar);
-    playerSeatedInShip=false;
+    playerSeatedInShip=false;VehicleOccupancyPublicationService.refresh();
     playerAvatar.position.copy(surface.position);
     playerUp.copy(surface.up);
     playerGrounded = true;
@@ -904,6 +904,7 @@
     ship.visible = true;
     ship.attach(playerAvatar);
     playerSeatedInShip=true;
+    VehicleOccupancyPublicationService.refresh();
     playerAvatar.position.set(-0.88,-0.72,-2.68);
     playerAvatar.rotation.set(0,0,0);
     playerAvatar.visible = true;
@@ -978,6 +979,7 @@
     if (playerAvatar.position.distanceTo(p)>13) { setStatus("ROVER TOO FAR // WALK CLOSER"); return; }
     buggyMode=true; buggySpeed=0; avatarIsWalking=false; playerAvatar.visible=false;
     addVehicleOccupant({id:"local-driver",type:"player",label:"You",slot:"driver"});
+    VehicleOccupancyPublicationService.refresh();
     if(cameraButton){cameraButton.style.display="block";cameraButton.textContent="VIEW: CHASE CAMERA";}if(lookPad)lookPad.style.display="grid";if(mobile)mobile.style.display="block";try{clearMoveKeys();releaseMoveStick();syncControlChrome();}catch(_){}try{clearMoveKeys();releaseMoveStick();syncControlChrome();}catch(_){}
     buggyInteractButton.textContent="EXIT MOON BUGGY"; buggyInteractButton.style.display="block";
     if (boardShipButton) boardShipButton.style.display="none";
@@ -988,6 +990,7 @@
   function exitBuggy() {
     if (!buggyMode || !havenBuggy || !playerAvatar) return;
     removeVehicleOccupant("local-driver");
+    VehicleOccupancyPublicationService.refresh();
     const q=havenBuggy.getWorldQuaternion(new THREE.Quaternion());
     const p=havenBuggy.getWorldPosition(new THREE.Vector3());
     const right=new THREE.Vector3(1,0,0).applyQuaternion(q).normalize();

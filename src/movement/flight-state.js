@@ -20,6 +20,7 @@
     onFoot = false;
     cameraMode="third";recenterCamera();if(cameraButton){cameraButton.style.display="block";cameraButton.textContent="VIEW: COCKPIT";}if(lookPad)lookPad.style.display="grid";if(mobile)mobile.style.display="block";try{clearMoveKeys();releaseMoveStick();syncControlChrome();}catch(_){}try{clearMoveKeys();releaseMoveStick();syncControlChrome();}catch(_){}
     buggyMode = false; buggySpeed = 0;
+    VehicleOccupancyPublicationService.refresh();
     avatarIsWalking = false;
     avatarIsWalking=false;
     if (habitatGateButton) habitatGateButton.style.display="none";
