@@ -118,7 +118,7 @@
     for(const object of solidColliders){
       const existingId=worldObjectIds.get(object);
       const id=existingId||((object.userData&&object.userData.krWorldId)||("collider:"+(object.uuid||object.name)));
-      registerWorldEntity(object,{id,tags:["collision","solid"],persistence:"session"});
+      WorldService.registerEntity(object,{id,tags:["collision","solid"],persistence:"session"});
       object.userData=object.userData||{};
       object.userData.krWorldId=id;
     }
@@ -128,7 +128,7 @@
       const existingId=worldObjectIds.get(surface);
       const supportLabel=String(surface.userData.krWalkableSurface||surface.name||surface.uuid);
       const id=existingId||surface.userData.krWorldId||("support:"+supportLabel);
-      registerWorldEntity(surface,{id,tags:["support","walkable"],persistence:"session"});
+      WorldService.registerEntity(surface,{id,tags:["support","walkable"],persistence:"session"});
       surface.userData=surface.userData||{};
       surface.userData.krWorldId=id;
     }
