@@ -26,6 +26,14 @@ const ControllableRegistryService = (() => {
     if (!spec || typeof spec !== "object") throw new Error("registerControllable needs a spec object.");
     if (!validModelId(spec.id)) throw new Error("Controllable id must be 1-80 safe identifier characters.");
     if (typeof spec.isActive !== "function") throw new Error("Controllable needs isActive().");
+    if (records.has(spec.id)) throw new Error("Controllable is already registered: " + spec.id);
+    const actions = spec.actions && typeof spec.actions === "object" ? Object.keys(spec.actions) : [];
+    const actionNames = actions.map(name => spec.id + "." + name);
+    for (let i = 0; i < actions.length; i++) {
+      const action = spec.actions[actions[i]];
+      if (!action || typeof action.run !== "function") throw new Error("Controllable action needs run(): " + actionNames[i]);
+      if (ActionService.has(actionNames[i])) throw new Error("Controllable action is already registered: " + actionNames[i]);
+    }
     const record = {
       id: spec.id, label: String(spec.label || spec.id), mode: String(spec.mode || spec.id),
       help: String(spec.help || ""), captureInput: spec.captureInput !== false,
@@ -34,14 +42,17 @@ const ControllableRegistryService = (() => {
       getObject: typeof spec.getObject === "function" ? spec.getObject : null,
       actionNames: []
     };
-    records.set(record.id, record);
-    if (spec.actions && typeof spec.actions === "object") {
-      for (const name of Object.keys(spec.actions)) {
-        const full = record.id + "." + name;
-        ActionService.register(full, { ...spec.actions[name], source: record.id });
+    try {
+      for (let i = 0; i < actions.length; i++) {
+        const full = actionNames[i];
+        ActionService.register(full, { ...spec.actions[actions[i]], source: record.id });
         record.actionNames.push(full);
       }
+    } catch (error) {
+      for (const name of record.actionNames) ActionService.unregister(name);
+      throw error;
     }
+    records.set(record.id, record);
     let registered = true;
     return {
       id: record.id,

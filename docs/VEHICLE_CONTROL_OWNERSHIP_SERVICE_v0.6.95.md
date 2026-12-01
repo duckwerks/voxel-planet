@@ -47,3 +47,7 @@ Passenger-launch and personal-watercraft actions retain the existing maritime pr
 ## Controllable registry encapsulation
 
 The controllable registry now returns immutable descriptor snapshots from `active()` and `list()`. Consumers can inspect the registered controller hooks and metadata, but cannot mutate the registry's internal record or its action-name list through a returned object. Registration, unregistration, activation order, action binding, per-frame invocation, and controller behavior are unchanged.
+
+## Controllable registration integrity
+
+Controller IDs and action names are now checked before registration. Duplicate controller IDs and action-name collisions are rejected rather than replacing an existing registration or action. Action specifications are preflighted, and any unexpected registration failure rolls back action bindings created during that attempt. The controller record becomes visible only after all of its action bindings have registered successfully. Existing registration handles retain their original idempotent unregistration behavior.
