@@ -52,16 +52,18 @@ const VehicleCapabilityService = Object.freeze({
   availability(action) {
     const pos=playerAvatar&&playerAvatar.position;
     const frame=pos?{pos}:null;
-    if(action==="disembark")return (!onFoot&&landingState==="landed")?true:"the ship must be landed";
+    if(action==="disembark"){
+      const entry=this.observe(frame).find(item=>item.id==="space-rv");
+      return entry&&entry.canExit?true:"the ship must be landed";
+    }
     if(action==="board_ship"){
       if(!onFoot||buggyMode||playerInSpaceFlight||!ship||!landingMarker)return "you must be on foot";
       const entry=this.observe(frame).find(item=>item.id==="space-rv");
       return entry&&entry.canBoard?true:"walk closer to your ship or its landing pad";
     }
     if(action==="vehicle_toggle"){
-      if(buggyMode)return true;
       const entry=this.observe(frame).find(item=>item.id==="haven-rover");
-      return entry&&entry.canBoard?true:"no rover within reach";
+      return entry&&(entry.canExit||entry.canBoard)?true:"no rover within reach";
     }
     return "unsupported vehicle capability action";
   }
