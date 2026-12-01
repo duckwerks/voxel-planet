@@ -24,6 +24,7 @@
     "src/ui/equipment-and-keyboard.js",
     "src/actors/modular-model-system.js",
     "src/actors/character-visual-attachment-service.js",
+    "src/actors/character-avatar-factory-service.js",
     "src/actors/character-model-service.js",
     "src/actors/character-selection-service.js",
     "src/actors/character-animation-service.js",
