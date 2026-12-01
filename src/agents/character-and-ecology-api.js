@@ -382,11 +382,11 @@
       world: { schema: WORLD_SCHEMA_VERSION, revision: worldRevision, entities: worldEntities.size,
         physical: WorldService.queryPhysicalInteractions({center:frame.pos,radius:18,limit:80}),
         simulation: WorldService.evaluateActorPhysics({position:frame.pos,up:frame.up,forward:frame.forward,includeSupport:mode==="walk"||mode==="buggy",lookAhead:8,limit:40}) },
-      actions: listActions(false).map(a => a.name),
+      actions: ActionService.list(false).map(a => a.name),
       // Keep the compact executable-action list stable, but expose parameterized
       // actions separately so agents can discover required arguments even when
       // the current state cannot be evaluated without those arguments.
-      parameterizedActions: listActions(true).filter(a => Object.keys(a.params || {}).length > 0),
+      parameterizedActions: ActionService.list(true).filter(a => Object.keys(a.params || {}).length > 0),
       custom: null
     };
     if (custom && custom.getState) { try { state.custom = custom.getState(); } catch (error) { state.custom = { error: String(error && error.message ? error.message : error) }; } }
@@ -399,7 +399,7 @@
       summary: "Kepler Reach is an arcade 3D exploration game. Read state(), choose an intent (continuous controls) and/or an action (one-off), repeat.",
       intent: { fields: INTENT_FIELDS, aliases: INTENT_ALIASES, ttlMs: "default 800 (watchdog stop); 0 = hold until input.clear()" },
       modes: MODE_HELP,
-      actions: listActions(true),
+      actions: ActionService.list(true),
       characters: Array.from(characterRoster.values()).map(c => ({ id: c.id, name: c.name, role: c.role, description: c.description, claim: characterClaims.has(c.id) ? characterSummary(c.id) : null })),
       controllables: Array.from(controllables.values()).map(c => ({ id: c.id, label: c.label, mode: c.mode, help: c.help, actions: c.actionNames })),
       command: {
@@ -453,7 +453,7 @@
       if (!out.character.ok) out.ok = false;
     }
     if (cmd.action) {
-      out.action = runAction(cmd.action, cmd.params);
+      out.action = ActionService.execute(cmd.action, cmd.params);
       if (!out.action.ok) out.ok = false;
     }
     let hold = Math.max(0, Math.min(60000, Number(cmd.hold) || 0));
