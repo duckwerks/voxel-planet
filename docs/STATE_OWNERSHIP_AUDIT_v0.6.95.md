@@ -72,6 +72,18 @@ The new `ControlService` owns no state and does not replace keyboard/touch input
 
 The camera command inventory is now documented in [CAMERA_COMMAND_CONTRACTS_v0.6.95.md](CAMERA_COMMAND_CONTRACTS_v0.6.95.md). It covers all direct `cameraMode` writes and every `recenterCamera()` / `toggleCameraMode()` call site in the 30-fragment manifest. The result is to keep `CameraService` read-only: the existing commands are already shared across touch UI, keyboard, agent actions and lifecycle code, while mode assignments remain tied to branch-specific transition side effects. A second command facade would currently be an alias rather than a meaningful ownership boundary.
 
+## Haven resource registry consumer migration
+
+`src/world/haven-settlement.js` now uses `WorldService` for its resource-entity operations:
+
+- resource snapshots call `WorldService.getEntity()`;
+- harvest removal calls `WorldService.removeEntity()`;
+- resource-node creation calls `WorldService.registerEntity()`.
+
+This removes that consumer's direct dependency on the registry's legacy wrapper functions while retaining the same authoritative registry, entity records, transform data, and lifecycle. The local `ecologyResourceNodes` and `ecologyResourceInventory` maps remain owned by the Haven resource/economy subsystem; they are domain state, not duplicate world-entity registries.
+
+No harvest formula, distance check, inventory mutation, regrowth behavior, visual operation, or entity-registration payload was changed. This is a consumer migration only.
+
 ## Locomotion state write inventory
 
 The following is a static writer inventory across all 30 fragments for the bounded state group `onFoot`, `playerInSpaceFlight`, `playerGrounded`, `playerSupportFrame`, `playerHeading`, `playerUp`, and `playerFlightForward`.
