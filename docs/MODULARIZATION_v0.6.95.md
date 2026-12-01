@@ -1,6 +1,6 @@
 # Kepler Reach v0.6.95 — Modularization Architecture Map
 
-**Status:** Initial source audit; no gameplay code changed  
+**Status:** Initial extraction complete; validation in progress; no gameplay code changed  
 **Baseline:** `KEPLER-REACH_v0.6.95.js`  
 **Baseline commit:** `146ab8756fd7fe26b6097e516e95b8b0aa365a57`  
 **Baseline blob:** `e0115a20922e1d0c4093906abcf78920742bf2bd`  
@@ -201,4 +201,4 @@ A successful syntax check is not a gameplay test. A successful build is not evid
 4. Compare the candidate against the baseline after normalizing only the intentional generated header/build metadata.
 5. Do not publish to `main`, update jsDelivr baseline references, or call the migration complete until the comparison and runtime tests pass.
 
-**Current status:** branch created; source audit in progress; no game code modified.
+**Current status:** 30 ordered source fragments committed; every fragment verified against its exact v0.6.95 source range; baseline syntax check passed; runtime/CyTube smoke testing remains outstanding. No gameplay code modified.
