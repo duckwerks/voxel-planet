@@ -262,3 +262,22 @@ The two ownership transitions (claim and handoff) now notify the service, and `c
 No watchdog, timing, controller selection, human/agent arbitration, or input-merging logic was moved or altered. The service does not own a second timer or duplicate ownership state.
 
 Static source inspection confirms the API's private-control references are gone. The two modified source fragments have not yet received a full concatenated-bundle syntax check or live CyTube gameplay test.
+
+
+## Sixth interface increment completed — character ownership ledger
+
+A new ordered fragment, `src/agents/character-ownership.js`, now owns the single character-identity ledger:
+- roster registration and lookup;
+- claim records and claim timestamps;
+- held markers;
+- active local character identity;
+- username bindings and alias resolution;
+- controller-type resolution for the active character.
+
+The character API remains the lifecycle coordinator. It still validates claim readiness/conflicts, releases a previous active character, hides/restores NPC bodies, invokes the existing spawn callbacks, moves and reorients the player, updates the name tag, and writes HUD status. Those effects were deliberately not moved into the ledger.
+
+`control-system.js` now obtains the active controller type from `CharacterOwnershipService.controllerType()` instead of reading the claim map and active-character variable directly. The character API and public `KeplerReach.characters.list()` surface also use the service rather than accessing its maps.
+
+The ledger keeps its maps private; it does not expose mutable collections or introduce a second registry. The service fragment is ordered before `control-system.js`, `character-and-ecology-api.js`, and `runtime/public-api-and-disposal.js`.
+
+This is a source-level ownership-boundary migration. Claim validation, force behavior, controller selection, timestamps, username normalization, spawn callback order, NPC visibility, player placement, name tags, status messages, and the 20-second control grace logic were kept in their existing coordinator paths. Full bundle syntax/build validation and CyTube runtime/gameplay validation remain outstanding.
