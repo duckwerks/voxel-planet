@@ -30,6 +30,7 @@ The current dependency boundaries are thin facades over existing implementations
 - `CharacterOwnershipService` owns the single character roster/claim/held/username ledger and active-character identity; actor spawning, player placement, NPC visibility, name-tag rendering and HUD lifecycle remain in the character API coordinator.
 - `CameraService` exposes copied camera-state observations; camera commands and mutable state remain in their existing owners.
 - `EcologyVisualService` isolates Three.js appearance updates and visual-state reads for ecological entities; the ecology simulation and public agent API no longer reach into registry-owned render objects.
+- `HabitatEcologyService` owns habitat observation, environment patches, explicit-step simulation, and ecological-state snapshots; it delegates entity state to `WorldService` and visual feedback to `EcologyVisualService`.
 
 These facades do not own duplicate state. Consumers are migrated incrementally; the source fragments remain one ordered shared-scope program until explicit module dependencies can be introduced safely.
 
