@@ -117,8 +117,7 @@
   const HUMAN_LOCK_GRACE_MS = 20000;
   let lastAgentInputAt = 0;
   function localControllerType() {
-    const claim = characterClaims.get(localCharacterId);
-    return claim ? claim.controller : "human";
+    return CharacterOwnershipService.controllerType();
   }
   function humanInputLocked() {
     if (localControllerType() === "human") return false;
