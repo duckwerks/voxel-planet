@@ -188,5 +188,14 @@
     lookInputX = s.lookX; lookInputY = s.lookY;
     agentControl.saved = null;
   }
+  // Stable control boundary. Existing human/agent arbitration remains authoritative.
+  const ControlService = Object.freeze({
+    setIntent: setAgentIntent,
+    clearIntent: clearAgentIntent,
+    get mode() { return getControlMode(); },
+    get frameIntent() { return { ...controlFrameIntent }; },
+    get agentIntent() { return { ...agentControl.intent }; },
+    snapshot() { return { active: !!agentControl.active, by: agentControl.by, intent: { ...agentControl.intent } }; }
+  });
 
   // ------------------------------------------------------------
