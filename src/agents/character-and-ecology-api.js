@@ -153,7 +153,7 @@
     const by = String(opts.by || (existing && existing.by) || clientName).slice(0, 60);
     characterClaims.set(id, { by, controller, since: Date.now() });
     lastAgentInputAt = performance.now();
-    if (controller === "human") clearAgentIntent();
+    if (controller === "human") ControlService.clearIntent();
     setStatus("CONTROL // " + characterSummary(id).name.toUpperCase() + " -> " + controller.toUpperCase() + " (" + by + ")");
     return { ok: true, character: characterSummary(id), control: controlOwnerInfo() };
   }
@@ -206,7 +206,7 @@
   // STATE SNAPSHOT (JSON-safe, for scripts and LLM agents)
   // ------------------------------------------------------------
   function getControlFrame() {
-    const mode = getControlMode();
+    const mode = ControlService.mode;
     let obj = null;
     if (mode === "ship") obj = ship;
     else if (mode === "buggy") obj = havenBuggy;
@@ -301,7 +301,7 @@
     return null;
   }
   function kineticFieldInfo() {
-    const mode = getControlMode();
+    const mode = ControlService.mode;
     if (mode === "jetpack") return { active: true, canLaunch: false, reason: "already flying" };
     if (mode !== "walk") return { active: false, canLaunch: false, reason: "Kinetic Field is available on foot only" };
     if (stationInteriorMode && stationWalkRoot) {
@@ -349,16 +349,17 @@
     if (!THREE || !playerAvatar || !playerUp || destroyed) return { api: API_SCHEMA_VERSION, version: CONFIG.version, ready: false };
     const frame = getControlFrame();
     if (!frame) return { api: API_SCHEMA_VERSION, version: CONFIG.version, ready: false };
-    const mode = getControlMode(), custom = activeControllable();
+    const mode = ControlService.mode, custom = activeControllable();
     const speed = mode === "ship" ? Math.hypot(velocity.x, velocity.y, velocity.z)
       : mode === "buggy" ? Math.abs(buggySpeed)
       : mode === "jetpack" ? (playerFlightVelocity ? playerFlightVelocity.length() : 0)
       : (mode === "walk" && avatarIsWalking) ? WORLD_SCALE.walkSpeed : 0;
     const surface = (mode === "walk" && !stationInteriorMode) ? sampleSurface(playerAvatar.position) : null;
+    const controlSnapshot = ControlService.snapshot();
     const state = {
       api: API_SCHEMA_VERSION, version: CONFIG.version, ready: true, timeS: roundTo(performance.now() / 1000, 2),
       character: characterSummary(),
-      controller: { source: agentControl.active ? agentControl.by : "human", agentIntentActive: agentControl.active, agentIntent: { ...agentControl.intent } },
+      controller: { source: controlSnapshot.active ? controlSnapshot.by : "human", agentIntentActive: controlSnapshot.active, agentIntent: controlSnapshot.intent },
       mode: custom ? custom.mode : mode, modeHelp: custom ? custom.help : MODE_HELP[mode], view: cameraMode,
       location: describeLocation(),
       self: {
@@ -457,11 +458,11 @@
       if (!out.action.ok) out.ok = false;
     }
     let hold = Math.max(0, Math.min(60000, Number(cmd.hold) || 0));
-    if (cmd.intent === null) clearAgentIntent();
-    else if (cmd.intent !== undefined) setAgentIntent(cmd.intent, { by, ttlMs: hold > 0 ? hold : (cmd.ttlMs !== undefined ? cmd.ttlMs : 800), merge: !!cmd.merge });
+    if (cmd.intent === null) ControlService.clearIntent();
+    else if (cmd.intent !== undefined) ControlService.setIntent(cmd.intent, { by, ttlMs: hold > 0 ? hold : (cmd.ttlMs !== undefined ? cmd.ttlMs : 800), merge: !!cmd.merge });
     const wait = Math.max(0, Math.min(10000, hold > 0 ? hold : (Number(cmd.wait) || 0)));
     if (wait) await new Promise(resolve => setTimeout(resolve, wait));
-    if (cmd.stop) clearAgentIntent();
+    if (cmd.stop) ControlService.clearIntent();
     out.state = getAgentState();
     return out;
   }
