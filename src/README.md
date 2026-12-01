@@ -10,9 +10,10 @@ From the repository root:
 
 ```sh
 node build/build.mjs --verify
+node build/build.mjs --verify-baseline
 node build/build.mjs
 ```
 
-The verification command checks byte-for-byte identity with the untouched baseline. The build command writes a local candidate under `dist/`; it is not a production release.
+`--verify` parses the concatenated source for JavaScript syntax. `--verify-baseline` is a historical check that passes only while the fragments are byte-identical to the original v0.6.95 file; it is expected to fail after intentional refactors. The build command writes a local candidate under `dist/`; it is not a production release.
 
 See [the architecture map](../docs/MODULARIZATION_v0.6.95.md).
