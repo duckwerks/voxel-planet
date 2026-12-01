@@ -3,13 +3,16 @@ const VehicleOccupancyPublicationService = Object.freeze({
   refresh() {
     const characterId=typeof CharacterOwnershipService!=="undefined"&&CharacterOwnershipService.activeId
       ?String(CharacterOwnershipService.activeId):"explorer";
-    const player=role=>({id:characterId,characterId,type:"character",role});
+    const claim=CharacterOwnershipService.getClaim(characterId);
+    const player=role=>({id:characterId,characterId,type:"character",role,controller:claim&&claim.controller||"human",claimedBy:claim&&claim.by||null});
     const publish=(id,occupants,mode)=>{
       const list=occupants.filter(Boolean);
-      return WorldService.setEntityState(id,{occupied:list.length>0,occupantCount:list.length,occupants:list.map(o=>({...o})),operator:list.find(o=>o.role==="driver"||o.role==="pilot")?.id||null,occupancyMode:mode||"unoccupied"});
+      const operator=list.find(o=>o.role==="driver"||o.role==="pilot")||null;
+      return WorldService.setEntityState(id,{occupied:list.length>0,occupantCount:list.length,occupants:list.map(o=>({...o})),operator:operator&&operator.id||null,controller:operator&&operator.controller||null,claimedBy:operator&&operator.claimedBy||null,occupancyMode:mode||"unoccupied"});
     };
     const roverEntries=havenBuggy&&havenBuggy.userData&&havenBuggy.userData.occupants instanceof Map
       ?Array.from(havenBuggy.userData.occupants.values()).map(o=>({id:String(o.id),type:String(o.type||"unknown"),label:String(o.label||o.id),role:o.slot==="driver"?"driver":o.slot==="passenger"?"passenger":o.slot||"cargo"})):[];
+    if(buggyMode&&!roverEntries.some(o=>o.role==="driver"))roverEntries.push(player("driver"));
     const shipOccupants=playerSeatedInShip?[player("pilot")]:[];
     const boatOccupants=maritimeDriving&&maritimeDrivingType==="boat"?[player("driver")]:maritimeOnBoat?[player("passenger")]:[];
     const jetskiOccupants=maritimeDriving&&maritimeDrivingType==="jetski"?[player("driver")]:[];

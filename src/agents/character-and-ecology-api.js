@@ -8,9 +8,9 @@
   function resetToOnFootState() {
     if (buggyMode) { try { exitBuggy(); } catch (_) { buggyMode = false; } }
     maritimeDriving = false; maritimeOnBoat = false;
-    VehicleOccupancyPublicationService.refresh();
     if (playerAvatar.parent !== scene) scene.attach(playerAvatar);
     playerSeatedInShip = false;
+    VehicleOccupancyPublicationService.refresh();
     playerGrounded = true; playerVerticalSpeed = 0; playerAirHeight = 0;
     explorerEquipment.thrusting = false; playerInSpaceFlight = false;
     if (playerFlightVelocity) playerFlightVelocity.set(0, 0, 0);
@@ -133,6 +133,7 @@
     CharacterOwnershipService.setClaim(id, { by, controller, since: Date.now() });
     ControlService.noteControllerActivity();
     CharacterOwnershipService.setActiveId(id);
+    VehicleOccupancyPublicationService.refresh();
     if (id !== "explorer") {
       CharacterOwnershipService.setHeld(id, true);
       const body = c.getBody ? c.getBody() : null;
@@ -153,6 +154,7 @@
     const clientName = (window.CLIENT && window.CLIENT.name) ? String(window.CLIENT.name) : "local";
     const by = String(opts.by || (existing && existing.by) || clientName).slice(0, 60);
     CharacterOwnershipService.setClaim(id, { by, controller, since: Date.now() });
+    VehicleOccupancyPublicationService.refresh();
     ControlService.noteControllerActivity();
     if (controller === "human") ControlService.clearIntent();
     publishActiveCharacterWorldIdentity();
