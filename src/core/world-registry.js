@@ -60,7 +60,18 @@
     if (!object || typeof object !== "object") throw new TypeError("World entities require an object reference.");
     const id = String(profile.id || object.name || object.uuid || "");
     if (!id) throw new Error("World entities require a stable id.");
-    const e = worldEntities.get(id) || { id, createdAt: Date.now(), state: Object.create(null), tags: [], lifecycle: "active" };
+    const existing = worldEntities.get(id) || null;
+    if (existing && existing.object !== object) throw new Error('World entity id "' + id + '" is already owned by a different object.');
+    const instanceId = Number.isInteger(profile.instanceId) ? profile.instanceId : (existing ? existing.instanceId : null);
+    if (object.isObject3D && instanceId === null) {
+      const mappedId = worldObjectIds.get(object);
+      if (mappedId && mappedId !== id) {
+        const mappedEntity = worldEntities.get(mappedId);
+        if (mappedEntity && mappedEntity.object === object) throw new Error('World object is already registered as "' + mappedId + '".');
+        worldObjectIds.delete(object);
+      }
+    }
+    const e = existing || { id, createdAt: Date.now(), state: Object.create(null), tags: [], lifecycle: "active" };
     e.kind = String(profile.kind || e.kind || "object");
     e.name = String(profile.name || object.name || e.name || id);
     e.representation = profile.representation || (object.isObject3D ? "three-object3d" : "data-object");
@@ -68,7 +79,7 @@
     e.persistence = profile.persistence || e.persistence || "session";
     e.material = profile.material || e.material || "unknown";
     for (const k of ["massKg","densityKgM3","structuralStrength"]) if (profile[k] !== undefined) e[k] = Math.max(0, Number(profile[k]) || 0);
-    e.instanceId = Number.isInteger(profile.instanceId) ? profile.instanceId : (e.instanceId ?? null);
+    e.instanceId = instanceId;
     e.localPosition = profile.localPosition !== undefined ? worldVector(profile.localPosition) : (e.localPosition || null);
     e.object = object; e.objectUuid = object.uuid || e.objectUuid || null;
     // Non-rendered spatial entities (gravity volumes, boundaries, portals)
@@ -84,7 +95,11 @@
     if (profile.metadata && typeof profile.metadata === "object") e.metadata = { ...(e.metadata || {}), ...profile.metadata };
     e.lifecycle = profile.lifecycle || "active"; e.updatedAt = Date.now();
     worldEntities.set(id,e);
-    if (object.isObject3D && e.instanceId === null) worldObjectIds.set(object,id);
+    if (object.isObject3D && e.instanceId === null) {
+      worldObjectIds.set(object,id);
+      object.userData = object.userData || {};
+      object.userData.krWorldId = id;
+    }
     worldRevision++;
     return e;
   }
@@ -317,18 +332,22 @@
   function removeWorldEntity(id) {
     const k=String(id),e=worldEntities.get(k);if(!e)return false;
     if(e.object&&e.object.isObject3D){
-      worldObjectIds.delete(e.object);
+      const ownsObjectIdentity=e.instanceId===null&&worldObjectIds.get(e.object)===k;
+      if(ownsObjectIdentity)worldObjectIds.delete(e.object);
       if(e.object.userData&&e.object.userData.krPhysics&&e.object.userData.krPhysics.id===k)delete e.object.userData.krPhysics;
-      const colliderIndex=solidColliders.indexOf(e.object);
-      if(colliderIndex>=0){
-        solidColliders.splice(colliderIndex,1);
-        solidCache.delete(e.object);
-        solidSpatialFrame=-1;
-        solidSpatialBuckets.clear();
-        solidSpatialOversized.length=0;
+      if(e.instanceId===null){
+        if(e.object.userData&&e.object.userData.krWorldId===k)delete e.object.userData.krWorldId;
+        const colliderIndex=solidColliders.indexOf(e.object);
+        if(colliderIndex>=0){
+          solidColliders.splice(colliderIndex,1);
+          solidCache.delete(e.object);
+          solidSpatialFrame=-1;
+          solidSpatialBuckets.clear();
+          solidSpatialOversized.length=0;
+        }
+        const supportId=e.object.userData&&e.object.userData.krWalkableSurface;
+        if(supportId){const i=walkableSurfaces.indexOf(e.object);if(i>=0)walkableSurfaces.splice(i,1);}
       }
-      const supportId=e.object.userData&&e.object.userData.krWalkableSurface;
-      if(supportId){const i=walkableSurfaces.indexOf(e.object);if(i>=0)walkableSurfaces.splice(i,1);}
     }
     PhysicalBodyRegistryService.remove(k);
     if(k.startsWith("gravity-field:"))gravityFields.delete(k.slice("gravity-field:".length));
