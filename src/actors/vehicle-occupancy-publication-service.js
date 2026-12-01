@@ -1,6 +1,6 @@
 // Mirrors live legacy occupancy into One World; it owns no occupant ledger.
 const VehicleOccupancyPublicationService = Object.freeze({
-  refresh() {
+  snapshot() {
     const characterId=typeof CharacterOwnershipService!=="undefined"&&CharacterOwnershipService.activeId
       ?String(CharacterOwnershipService.activeId):"explorer";
     const claim=CharacterOwnershipService.getClaim(characterId);
@@ -8,7 +8,7 @@ const VehicleOccupancyPublicationService = Object.freeze({
     const publish=(id,occupants,mode)=>{
       const list=occupants.filter(Boolean);
       const operator=list.find(o=>o.role==="driver"||o.role==="pilot")||null;
-      return WorldService.setEntityState(id,{occupied:list.length>0,occupantCount:list.length,occupants:list.map(o=>({...o})),operator:operator&&operator.id||null,controller:operator&&operator.controller||null,claimedBy:operator&&operator.claimedBy||null,occupancyMode:mode||"unoccupied"});
+      return {occupied:list.length>0,occupantCount:list.length,occupants:list.map(o=>({...o})),operator:operator&&operator.id||null,controller:operator&&operator.controller||null,claimedBy:operator&&operator.claimedBy||null,occupancyMode:mode||"unoccupied"};
     };
     const roverEntries=havenBuggy&&havenBuggy.userData&&havenBuggy.userData.occupants instanceof Map
       ?Array.from(havenBuggy.userData.occupants.values()).map(o=>{
@@ -28,5 +28,10 @@ const VehicleOccupancyPublicationService = Object.freeze({
       passengerLaunch:publish("haven-passenger-launch",boatOccupants,maritimeDriving&&maritimeDrivingType==="boat"?"underway":maritimeOnBoat?"boarded":"unoccupied"),
       personalWatercraft:publish("haven-personal-watercraft",jetskiOccupants,jetskiOccupants.length?"underway":"unoccupied")
     };
+  },
+  refresh() {
+    const snapshot=this.snapshot();
+    for(const [id,state] of Object.entries(snapshot))WorldService.setEntityState(id,state);
+    return snapshot;
   }
 });

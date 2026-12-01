@@ -356,6 +356,10 @@
       },
       describe() { return {schema:"kepler-ecology/7",species:["grazer","hopper","mote","stalker"],observations:["stable id","world position","surface up vector","behavior state","release state","collision-resolved locomotion","gravity","terrain support","nearby solid obstacle","observation timestamp"],probeRateHz:4,movement:"Ground grazers and hoppers use smoothed procedural steering targets, damped heading changes, time-scaled speed limits, stable position anchors, non-accumulative surface bobbing and strict shared solid collision; startle responses persist briefly to avoid threshold flicker. Fauna mesh frustum culling is disabled to prevent intermittent disappearance from stale child bounds; hovering motes retain their flight-like drift.",note:"Fauna steering and species behavior remain procedural; resolved locomotion is exposed in each snapshot."}; }
     },
+    vehicles: {
+      reconcile() { return VehicleStateReconciliationService.reconcile(); },
+      describe() { return {schema:"kepler-vehicle-state-reconciliation/1",method:"KeplerReach.vehicles.reconcile()",mode:"read-only",repairs:false}; }
+    },
     scale: WORLD_SCALE,
     apiVersion: API_SCHEMA_VERSION,
     // ---- Unified control + observation API (humans, scripts, LLM agents) ----
