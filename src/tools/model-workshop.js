@@ -6,17 +6,8 @@
 
   function disposeWorkshopObject(object) {
     if (!object) return;
-    object.traverse(node => {
-      if (node.geometry && typeof node.geometry.dispose === "function") node.geometry.dispose();
-      if (node.material) {
-        const materials = Array.isArray(node.material) ? node.material : [node.material];
-        materials.forEach(material => {
-          if (material && typeof material.dispose === "function") material.dispose();
-        });
-      }
-    });
-    if (object.parent) object.parent.remove(object);
-    modularModels.instances.delete(object);
+    // Keep model resource ownership and instance bookkeeping in one place.
+    disposeModularModelObject(object);
   }
 
   function createWorkshopControl(labelText, input) {
@@ -115,24 +106,29 @@
     }
     [sizeInput,rx,ry,rz].forEach(input=>input.addEventListener("input",updatePreviewTransform));
 
+    let importGeneration=0;
     file.addEventListener("change",async()=>{
       const selected=file.files&&file.files[0];
       if(!selected)return;
+      const generation=++importGeneration;
       if(!/\.glb$/i.test(selected.name)){
         status.textContent="Please choose a binary .GLB file. External .gltf sidecar assets are not supported by this local importer.";
         file.value="";
         return;
       }
       status.textContent="Loading "+selected.name+" …";
+      let importedScene=null;
+      let candidate=null;
       try{
         const loader=await getGLTFLoader();
         const buffer=await selected.arrayBuffer();
         const gltf=await new Promise((resolve,reject)=>{
           loader.parse(buffer,"",resolve,reject);
         });
+        importedScene=gltf&&gltf.scene;
         if(destroyed)throw new Error("Kepler Reach was closed during import.");
         if(!gltf||!gltf.scene)throw new Error("The selected GLB has no scene.");
-        if(modelWorkshopPreview)disposeWorkshopObject(modelWorkshopPreview);
+        if(generation!==importGeneration)return;
         const spec={
           id:"local-player-ship-"+Date.now(),
           url:"local-file://"+encodeURIComponent(selected.name),
@@ -140,30 +136,45 @@
           license:"User supplied; verify source license",
           attribution:"Imported locally by the player"
         };
-        modelWorkshopPreview=normalizeModularModel(gltf.scene,spec);
-        modelWorkshopPreview.userData.animations=Array.isArray(gltf.animations)?gltf.animations:[];
-        const bounds=new THREE.Box3().setFromObject(modelWorkshopPreview);
+        candidate=normalizeModularModel(gltf.scene,spec);
+        candidate.userData.animations=Array.isArray(gltf.animations)?gltf.animations:[];
+        const bounds=new THREE.Box3().setFromObject(candidate);
         const dimensions=new THREE.Vector3();bounds.getSize(dimensions);
-        modelWorkshopPreview.position.copy(ship.position).add(new THREE.Vector3(24,0,0));
-        scene.add(modelWorkshopPreview);
+        candidate.position.copy(ship.position).add(new THREE.Vector3(24,0,0));
+        scene.add(candidate);
         updatePreviewTransform();
+        if(destroyed||generation!==importGeneration){
+          disposeWorkshopObject(candidate);
+          candidate=null;
+          return;
+        }
+        const previousPreview=modelWorkshopPreview;
+        modelWorkshopPreview=candidate;
+        candidate=null;
+        if(previousPreview)disposeWorkshopObject(previousPreview);
         status.textContent="PREVIEW READY: "+selected.name+" // normalized size "+dimensions.x.toFixed(1)+" × "+dimensions.y.toFixed(1)+" × "+dimensions.z.toFixed(1)+" units. Adjust orientation/size, then apply.";
       }catch(error){
-        status.textContent="IMPORT FAILED: "+(error&&error.message?error.message:String(error));
-        console.error("[Kepler Reach] Local GLB import failed:",error);
+        if(candidate)disposeWorkshopObject(candidate);
+        else if(importedScene)disposeWorkshopObject(importedScene);
+        if(generation===importGeneration){
+          status.textContent="IMPORT FAILED: "+(error&&error.message?error.message:String(error));
+          console.error("[Kepler Reach] Local GLB import failed:",error);
+        }
       }
     });
 
     apply.addEventListener("click",()=>{
       if(!modelWorkshopPreview){status.textContent="Choose a GLB and wait for the preview to finish loading first.";return;}
-      if(activeShipModel)disposeWorkshopObject(activeShipModel);
-      if(modelWorkshopPreview.parent)modelWorkshopPreview.parent.remove(modelWorkshopPreview);
-      modelWorkshopPreview.position.set(0,0,0);
-      // Preserve the workshop size and orientation adjustments when parenting to the ship root.
-      shipVisualRoot.add(modelWorkshopPreview);
-      if(shipProceduralVisual)shipProceduralVisual.visible=false;
-      activeShipModel=modelWorkshopPreview;
+      const replacement=modelWorkshopPreview;
+      const previous=activeShipModel;
+      replacement.position.set(0,0,0);
+      // Commit the new visual first. The vehicle root and its physics identity
+      // remain untouched; the previous visual is released only after attach.
+      shipVisualRoot.add(replacement);
+      activeShipModel=replacement;
       modelWorkshopPreview=null;
+      if(shipProceduralVisual)shipProceduralVisual.visible=false;
+      if(previous&&previous!==replacement)disposeWorkshopObject(previous);
       status.textContent="APPLIED. The imported GLB is now the player spacecraft for this session. The original flight, landing and camera root remains unchanged.";
       setStatus("PLAYER SPACECRAFT MODEL APPLIED");
     });
