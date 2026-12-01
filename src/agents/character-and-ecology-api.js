@@ -380,7 +380,7 @@
       inventory: ranchGame.inventory.map(x => ({ ...x })), credits: ranchGame.credits, quests: ranchGame.quests.map(x => ({ ...x })),
       ecologyResources: ecologyResourceInventorySnapshot(),
       equipment: { rayGun: { shots: explorerEquipment.shots, hits: explorerEquipment.hits }, jetpackThrusting: explorerEquipment.thrusting },
-      world: { schema: WORLD_SCHEMA_VERSION, revision: worldRevision, entities: worldEntities.size,
+      world: { ...WorldService.summary(),
         physical: WorldService.queryPhysicalInteractions({center:frame.pos,radius:18,limit:80}),
         simulation: WorldService.evaluateActorPhysics({position:frame.pos,up:frame.up,forward:frame.forward,includeSupport:mode==="walk"||mode==="buggy",lookAhead:8,limit:40}) },
       actions: ActionService.list(false).map(a => a.name),
