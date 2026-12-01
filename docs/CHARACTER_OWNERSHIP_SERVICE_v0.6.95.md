@@ -26,3 +26,17 @@ character's spawn callback throws, the coordinator removes its claim, clears
 the held marker, restores the NPC body, returns the active identity to Explorer,
 refreshes vehicle occupancy, removes any partial character publication, and
 returns `SPAWN_FAILED`.
+
+
+## Character publication failure handling
+
+Character claims are accepted only when the One World publication returns the
+expected stable `character:<id>` identity. If publication returns no matching
+record or throws, the coordinator rolls back the new claim, held marker, NPC
+visibility, active identity and vehicle occupancy, removes any partial record,
+and best-effort republishes Explorer.
+
+Controller handoffs likewise require successful publication. If the updated
+identity cannot be published, the previous claim is restored, vehicle occupancy
+is refreshed, and the prior identity is best-effort republished. The handoff
+returns `PUBLICATION_FAILED` rather than reporting success.

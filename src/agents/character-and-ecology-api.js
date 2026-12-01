@@ -83,12 +83,25 @@
     const character = CharacterOwnershipService.get(id);
     if (!character || !playerAvatar) return null;
     const claim = CharacterOwnershipService.getClaim(id);
-    return CharacterWorldPublicationService.publish({
+    const published = CharacterWorldPublicationService.publish({
       id, name: character.name, role: character.role,
       actor: playerAvatar,
       controller: claim ? claim.controller : "human",
       claimedBy: claim ? claim.by : null
     });
+    return published && published.id === "character:" + id ? published : null;
+  }
+
+  function rollbackCharacterClaim(id, body) {
+    CharacterOwnershipService.deleteClaim(id);
+    CharacterOwnershipService.setHeld(id, false);
+    if (body) body.visible = true;
+    ControlService.clearIntent();
+    CharacterOwnershipService.setActiveId("explorer");
+    setPlayerNameTag(null);
+    VehicleOccupancyPublicationService.refresh();
+    CharacterWorldPublicationService.remove(id);
+    try { publishActiveCharacterWorldIdentity(); } catch (_) { /* best-effort Explorer publication */ }
   }
 
   function characterSummary(id) {
@@ -144,29 +157,30 @@
     ControlService.noteControllerActivity();
     CharacterOwnershipService.setActiveId(id);
     VehicleOccupancyPublicationService.refresh();
+    let characterBody = null;
     if (id !== "explorer") {
       CharacterOwnershipService.setHeld(id, true);
-      const body = c.getBody ? c.getBody() : null;
-      if (body) body.visible = false;
+      characterBody = c.getBody ? c.getBody() : null;
+      if (characterBody) characterBody.visible = false;
       try {
         if (c.spawn) c.spawn();
       } catch (error) {
         // A failed spawn must not leave a character claimed but unembodied.
-        CharacterOwnershipService.deleteClaim(id);
-        CharacterOwnershipService.setHeld(id, false);
-        if (body) body.visible = true;
-        CharacterOwnershipService.setActiveId("explorer");
-        setPlayerNameTag(null);
-        VehicleOccupancyPublicationService.refresh();
-        CharacterWorldPublicationService.remove(id);
-        publishActiveCharacterWorldIdentity();
+        rollbackCharacterClaim(id, characterBody);
         console.warn("[Kepler Reach] Character spawn failed:", id, error);
         return { ok: false, error: "SPAWN_FAILED", id };
       }
       setPlayerNameTag(c.name.toUpperCase() + (c.role ? " // " + c.role.toUpperCase() : ""));
       setStatus("NOW PLAYING " + c.name.toUpperCase() + " // " + controller.toUpperCase() + " (" + by + ")");
     }
-    publishActiveCharacterWorldIdentity();
+    let publication = null;
+    try { publication = publishActiveCharacterWorldIdentity(); } catch (error) {
+      console.warn("[Kepler Reach] Character publication failed:", id, error);
+    }
+    if (!publication) {
+      rollbackCharacterClaim(id, characterBody);
+      return { ok: false, error: "PUBLICATION_FAILED", id };
+    }
     return { ok: true, character: characterSummary(id) };
   }
 
@@ -182,7 +196,17 @@
     CharacterOwnershipService.setClaim(id, { by, controller, since: Date.now() });
     VehicleOccupancyPublicationService.refresh();
     ControlService.noteControllerActivity();
-    publishActiveCharacterWorldIdentity();
+    let publication = null;
+    try { publication = publishActiveCharacterWorldIdentity(); } catch (error) {
+      console.warn("[Kepler Reach] Character handoff publication failed:", id, error);
+    }
+    if (!publication) {
+      if (existing) CharacterOwnershipService.setClaim(id, existing);
+      else CharacterOwnershipService.deleteClaim(id);
+      VehicleOccupancyPublicationService.refresh();
+      try { publishActiveCharacterWorldIdentity(); } catch (_) { /* retain prior ownership state */ }
+      return { ok: false, error: "PUBLICATION_FAILED", id };
+    }
     setStatus("CONTROL // " + characterSummary(id).name.toUpperCase() + " -> " + controller.toUpperCase() + " (" + by + ")");
     return { ok: true, character: characterSummary(id), control: controlOwnerInfo() };
   }
