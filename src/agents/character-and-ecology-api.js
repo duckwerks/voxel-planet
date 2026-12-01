@@ -1,26 +1,9 @@
   // ------------------------------------------------------------
-  // CHARACTERS: who is being played, by whom, and how
+  // CHARACTERS: identity ledger plus player/NPC lifecycle coordination
   // ------------------------------------------------------------
-  const characterRoster = new Map();
-  const characterClaims = new Map();
-  const characterHeld = new Set();
-  const CHARACTER_USERNAME_BINDINGS = {}; // e.g. { "moon man": "moonman", "benis": "benis" }
-  let localCharacterId = "explorer";
   let nameTagSprite = null;
-  function characterAIHeld(id) { return characterHeld.has(id); }
-
-  function registerCharacter(spec) {
-    if (!spec || !/^[a-z0-9][a-z0-9_-]{0,39}$/.test(String(spec.id || ""))) throw new Error("Character id must be lowercase letters, digits, - or _.");
-    const record = {
-      id: spec.id, name: String(spec.name || spec.id).slice(0, 40), role: String(spec.role || "").slice(0, 80),
-      description: String(spec.description || "").slice(0, 240),
-      usernames: Array.isArray(spec.usernames) ? spec.usernames.map(u => String(u).slice(0, 60)) : [],
-      getBody: typeof spec.getBody === "function" ? spec.getBody : null,
-      spawn: typeof spec.spawn === "function" ? spec.spawn : null
-    };
-    characterRoster.set(record.id, record);
-    return record.id;
-  }
+  function characterAIHeld(id) { return CharacterOwnershipService.isHeld(id); }
+  function registerCharacter(spec) { return CharacterOwnershipService.register(spec); }
 
   function resetToOnFootState() {
     if (buggyMode) { try { exitBuggy(); } catch (_) { buggyMode = false; } }
@@ -95,25 +78,25 @@
   }
 
   function characterSummary(id) {
-    id = id || localCharacterId;
-    const c = characterRoster.get(id), claim = characterClaims.get(id);
+    id = id || CharacterOwnershipService.activeId;
+    const c = CharacterOwnershipService.get(id), claim = CharacterOwnershipService.getClaim(id);
     const clientName = (typeof window !== "undefined" && window.CLIENT && window.CLIENT.name) ? String(window.CLIENT.name) : null;
     return {
       id, name: c ? (id === "explorer" ? (clientName || c.name) : c.name) : id, role: c ? c.role : "",
       controller: claim ? claim.controller : "human", claimedBy: claim ? claim.by : (id === "explorer" ? clientName : null),
-      since: claim ? claim.since : null, aiSuspended: characterHeld.has(id)
+      since: claim ? claim.since : null, aiSuspended: CharacterOwnershipService.isHeld(id)
     };
   }
 
   function releaseCharacter(id, silent) {
-    id = String(id || localCharacterId);
-    const claim = characterClaims.get(id), c = characterRoster.get(id);
+    id = String(id || CharacterOwnershipService.activeId);
+    const claim = CharacterOwnershipService.getClaim(id), c = CharacterOwnershipService.get(id);
     if (!claim) return { ok: false, error: "NOT_CLAIMED" };
-    characterClaims.delete(id);
-    characterHeld.delete(id);
+    CharacterOwnershipService.deleteClaim(id);
+    CharacterOwnershipService.setHeld(id, false);
     const body = c && c.getBody ? c.getBody() : null;
     if (body) body.visible = true;
-    if (localCharacterId === id) { localCharacterId = "explorer"; setPlayerNameTag(null); }
+    if (CharacterOwnershipService.activeId === id) { CharacterOwnershipService.setActiveId("explorer"); setPlayerNameTag(null); }
     if (!silent) setStatus("CHARACTER RELEASED // " + (c ? c.name.toUpperCase() : id));
     return { ok: true };
   }
@@ -121,20 +104,20 @@
   function claimCharacter(id, opts) {
     opts = opts || {};
     id = String(id);
-    const c = characterRoster.get(id);
+    const c = CharacterOwnershipService.get(id);
     if (!c) return { ok: false, error: "UNKNOWN_CHARACTER", id };
     if (!THREE || !playerAvatar || !playerUp) return { ok: false, error: "NOT_READY" };
     const controller = ["human", "agent", "script"].includes(opts.controller) ? opts.controller : "human";
     const clientName = (window.CLIENT && window.CLIENT.name) ? String(window.CLIENT.name) : "local";
     const by = String(opts.by || clientName).slice(0, 60);
-    const existing = characterClaims.get(id);
+    const existing = CharacterOwnershipService.getClaim(id);
     if (existing && existing.by !== by && !opts.force) return { ok: false, error: "ALREADY_CLAIMED", claimedBy: existing.by };
-    if (localCharacterId !== id && localCharacterId !== "explorer") releaseCharacter(localCharacterId, true);
-    characterClaims.set(id, { by, controller, since: Date.now() });
+    if (CharacterOwnershipService.activeId !== id && CharacterOwnershipService.activeId !== "explorer") releaseCharacter(CharacterOwnershipService.activeId, true);
+    CharacterOwnershipService.setClaim(id, { by, controller, since: Date.now() });
     ControlService.noteControllerActivity();
-    localCharacterId = id;
+    CharacterOwnershipService.setActiveId(id);
     if (id !== "explorer") {
-      characterHeld.add(id);
+      CharacterOwnershipService.setHeld(id, true);
       const body = c.getBody ? c.getBody() : null;
       if (body) body.visible = false;
       try { if (c.spawn) c.spawn(); } catch (error) { console.warn("[Kepler Reach] Character spawn failed:", id, error); }
@@ -148,10 +131,10 @@
   function handoffCharacter(controller, opts) {
     opts = opts || {};
     if (!["human", "agent", "script"].includes(controller)) return { ok: false, error: "UNKNOWN_CONTROLLER" };
-    const id = localCharacterId, existing = characterClaims.get(id);
+    const id = CharacterOwnershipService.activeId, existing = CharacterOwnershipService.getClaim(id);
     const clientName = (window.CLIENT && window.CLIENT.name) ? String(window.CLIENT.name) : "local";
     const by = String(opts.by || (existing && existing.by) || clientName).slice(0, 60);
-    characterClaims.set(id, { by, controller, since: Date.now() });
+    CharacterOwnershipService.setClaim(id, { by, controller, since: Date.now() });
     ControlService.noteControllerActivity();
     if (controller === "human") ControlService.clearIntent();
     setStatus("CONTROL // " + characterSummary(id).name.toUpperCase() + " -> " + controller.toUpperCase() + " (" + by + ")");
@@ -162,16 +145,13 @@
   }
 
   function bindUsername(username, id) {
-    if (!characterRoster.has(String(id))) return false;
-    CHARACTER_USERNAME_BINDINGS[String(username).trim().toLowerCase()] = String(id);
-    return true;
+    return CharacterOwnershipService.bindUsername(username, id);
   }
   function autoClaimCharacter(username) {
     const raw = username || (window.CLIENT && window.CLIENT.name) || "";
     const name = String(raw).trim().toLowerCase();
     if (!name) return null;
-    let id = CHARACTER_USERNAME_BINDINGS[name];
-    if (!id) for (const c of characterRoster.values()) if (c.usernames.some(u => u.toLowerCase() === name)) { id = c.id; break; }
+    const id = CharacterOwnershipService.resolveUsername(name);
     return id ? claimCharacter(id, { by: String(raw), controller: "human" }) : null;
   }
 
@@ -248,7 +228,7 @@
     add("wildlife-gates", "poi", "Wildlife habitat gates", habitatGate, { hint: "open_wildlife_gates within 28 m" });
     const dock = lastStopDinerRef && lastStopDinerRef.userData.dockScene && lastStopDinerRef.userData.dockScene.userData;
     if (dock) {
-      if (localCharacterId !== "benis") add("benis", "npc", "Benis (Sheriff)", dock.benis);
+      if (CharacterOwnershipService.activeId !== "benis") add("benis", "npc", "Benis (Sheriff)", dock.benis);
       add("mia", "npc", "Mia", dock.mia);
     }
     const npcs = solarHabitatStation && solarHabitatStation.userData.biosphere && solarHabitatStation.userData.biosphere.npcs;
@@ -400,7 +380,7 @@
       intent: { fields: INTENT_FIELDS, aliases: INTENT_ALIASES, ttlMs: "default 800 (watchdog stop); 0 = hold until input.clear()" },
       modes: MODE_HELP,
       actions: ActionService.list(true),
-      characters: Array.from(characterRoster.values()).map(c => ({ id: c.id, name: c.name, role: c.role, description: c.description, claim: characterClaims.has(c.id) ? characterSummary(c.id) : null })),
+      characters: CharacterOwnershipService.list().map(c => ({ id: c.id, name: c.name, role: c.role, description: c.description, claim: CharacterOwnershipService.hasClaim(c.id) ? characterSummary(c.id) : null })),
       controllables: Array.from(controllables.values()).map(c => ({ id: c.id, label: c.label, mode: c.mode, help: c.help, actions: c.actionNames })),
       command: {
         usage: "await KeplerReach.agent.command({ character?, action?, params?, intent?, hold?, wait?, stop?, by? })",
