@@ -70,13 +70,9 @@ The new `ControlService` owns no state and does not replace keyboard/touch input
 
 ## Next bounded investigation
 
-Build a precise read/write matrix for one state cluster at a time:
+The camera cluster now has its own read/write matrix in [CAMERA_STATE_AUDIT_v0.6.95.md](CAMERA_STATE_AUDIT_v0.6.95.md), and a read-only `CameraService` observation seam has been added. Do not move camera state or change camera writers yet.
 
-1. **Camera state:** `cameraMode`, `cameraYaw`, `cameraPitch`, `flightCameraYaw/Pitch`, `playerCameraTarget`, and `lookInputX/Y`.
-2. **Player locomotion state:** `onFoot`, `playerInSpaceFlight`, `playerGrounded`, `playerSupportFrame`, `playerHeading`, `playerUp`, and `playerFlightForward`.
-3. **Spacecraft/landing state:** `velocity`, `shipParked`, `landingState`, `landingDestination`, and `shipTerrainContact`.
-
-For each, record every declaration, reader, writer, lifecycle transition, and frame-loop ordering dependency. Once a group has a complete matrix, identify one read-only snapshot or command seam. Do not add another facade until that matrix demonstrates a stable boundary.
+Next, map the lifecycle command contracts around recentering, camera-mode toggling, surface/vehicle transitions, and ship transitions. After those side effects are explicit, continue with a detailed read/write matrix for player locomotion state (`onFoot`, `playerInSpaceFlight`, `playerGrounded`, `playerSupportFrame`, `playerHeading`, `playerUp`, and `playerFlightForward`) and spacecraft/landing state (`velocity`, `shipParked`, `landingState`, `landingDestination`, and `shipTerrainContact`). For each, record every reader, writer, lifecycle transition, and frame-loop ordering dependency before proposing a facade.
 
 ## Validation status
 
