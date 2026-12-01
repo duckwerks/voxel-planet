@@ -179,7 +179,7 @@
     const structures=all.filter(e=>e.kind==="structure"||e.tags.includes("structure"));
     // Characters, NPCs, fauna and vehicles share actor discovery without
     // replacing their more specific physical-interaction categories.
-    const actors=all.filter(e=>e.tags.includes("actor")||e.tags.includes("living-actor")||["character","npc","fauna"].includes(e.kind));
+    const actors=all.filter(e=>e.tags.includes("actor")||e.tags.includes("living-actor")||e.kind==="npc"||e.kind==="fauna"||(e.kind==="character"&&e.representation==="spatial-identity"));
     return {center,radius,revision:worldRevision,entities:all.slice(0,limit),solids:solids.slice(0,limit),supports:supports.slice(0,limit),terrain:terrain.slice(0,limit),structures:structures.slice(0,limit),actors:actors.slice(0,limit),gravityFields:gravity.slice(0,limit),boundaries:boundaries.slice(0,limit),nearestSolid:solids[0]||null,nearestSupport:supports[0]||null};
   }
   function discoverPhysicalInteractions(options={}) {
