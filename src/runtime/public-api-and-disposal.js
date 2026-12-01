@@ -549,7 +549,7 @@
       visibleEcologyFeedback: typeof applyPlanetaryVegetationVisualState === "function",
       settlementCultivation: typeof advanceRanchProduction === "function" && typeof compostRanchPlots === "function",
       sharedWorldRegistry: !!(worldEntities && typeof queryWorldEntities === "function"),
-      sharedAgentActions: !!(actionRegistry && typeof listActions === "function" && typeof agentCommand === "function")
+      sharedAgentActions: !!(ActionService && typeof agentCommand === "function")
     };
     const milestones = [
       {
@@ -880,7 +880,7 @@
       get mode() { return getControlMode(); },
       schema: INTENT_FIELDS
     },
-    actions: { list: listActions, run: runAction, define: defineAction },
+    actions: { list: ActionService.list, run: ActionService.execute, define: ActionService.register },
     agent: {
       describe: describeAgentApi,
       state: getAgentState,
