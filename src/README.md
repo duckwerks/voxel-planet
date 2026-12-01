@@ -31,3 +31,4 @@ The current dependency boundaries are thin facades over existing implementations
 These facades do not own duplicate state. Consumers are migrated incrementally; the source fragments remain one ordered shared-scope program until explicit module dependencies can be introduced safely.
 
 The preliminary player/movement state inventory is in [STATE_OWNERSHIP_AUDIT_v0.6.95.md](../docs/STATE_OWNERSHIP_AUDIT_v0.6.95.md), with the more detailed camera read/write matrix in [CAMERA_STATE_AUDIT_v0.6.95.md](../docs/CAMERA_STATE_AUDIT_v0.6.95.md).
+Camera lifecycle command side effects are mapped in [CAMERA_COMMAND_CONTRACTS_v0.6.95.md](../docs/CAMERA_COMMAND_CONTRACTS_v0.6.95.md).
