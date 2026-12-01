@@ -37,3 +37,9 @@ The control loop delegates intent-to-input translation to `VehicleIntentRoutingS
 - `remove(id)` removes the One World entity through `WorldService`, which also clears its physical-body ledger entry.
 
 The service owns no vehicle instances, physical-body Map, movement, seats, or construction/cleanup of Three.js resources. Vehicle-specific disposal (geometry/material cleanup and scene detachment) remains with the creator/runtime that owns those resources. The lifecycle interface does not imply that those rendering resources are disposed by `remove()`.
+
+## Shared vehicle capability contract
+
+`VehicleCapabilityService` is now the common read-only source for vehicle interaction eligibility. `VehicleInteractionService.observe()` delegates its discovery snapshots to this service, and the Space RV board/disembark plus Luna rover enter/exit action availability checks use the same capability rules. Actions still execute through their existing implementations and are revalidated by `ActionService`.
+
+Passenger-launch and personal-watercraft actions retain the existing maritime prompt gate because those interactions include distinct onboard walking, helm-entry, disembark-dock, and driver-exit states. The shared capability snapshot describes their proximity and broad occupancy eligibility, but does not replace those more specific transitions.

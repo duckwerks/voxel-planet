@@ -70,16 +70,12 @@
 
   defineAction("board_ship", {
     description: "Board the Space RV and launch (must be within 36 m of your ship or its landing pad).",
-    available: () => {
-      if (!onFoot || buggyMode || !ship || !landingMarker) return "you must be on foot";
-      const d = Math.min(playerAvatar.position.distanceTo(landingMarker.getWorldPosition(new THREE.Vector3())), playerAvatar.position.distanceTo(ship.position));
-      return d <= 36 ? true : "walk closer to your ship or its landing pad";
-    },
+    available: () => VehicleCapabilityService.availability("board_ship"),
     run: () => { boardShip(); return true; }
   });
   defineAction("disembark", {
     description: "Leave the landed Space RV and step outside.",
-    available: () => (!onFoot && landingState === "landed") ? true : "the ship must be landed",
+    available: () => VehicleCapabilityService.availability("disembark"),
     run: () => { disembark(); return true; }
   });
   defineAction("landing_assist", {
@@ -89,7 +85,7 @@
   });
   defineAction("vehicle_toggle", {
     description: "Enter or exit the Luna utility rover (within 13 m).",
-    available: () => (buggyMode || (onFoot && havenBuggy && !playerInSpaceFlight && nearWorld(havenBuggy, 13))) ? true : "no rover within reach",
+    available: () => VehicleCapabilityService.availability("vehicle_toggle"),
     run: () => { toggleBuggy(); return { driving: buggyMode }; }
   });
   defineAction("maritime_action", {
