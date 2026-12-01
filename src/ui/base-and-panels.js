@@ -179,7 +179,7 @@
     let nearest=null,best=Math.max(1,Math.min(8,Number(maxDistance)||3.8));
     for(const [id,record] of ecologyResourceNodes){
       if(record.depleted)continue;
-      const entity=getWorldEntity(id);
+      const entity=WorldService.getEntity(id);
       if(!entity||!entity.object||!entity.object.parent)continue;
       const worldPosition=entity.object.getWorldPosition(new THREE.Vector3());
       const distance=origin.distanceTo(worldPosition);
