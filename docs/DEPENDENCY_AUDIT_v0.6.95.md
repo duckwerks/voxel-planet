@@ -235,6 +235,16 @@ This increment does not move control state, alter intent normalization, change t
 
 Static reference checks confirm the migrated consumers no longer call `setAgentIntent`, `clearAgentIntent`, or `getControlMode` directly and no longer read `agentControl` / `controlFrameIntent` directly. A full bundle syntax check and CyTube runtime/gameplay test have not been run in this environment.
 
+## Fourth interface increment completed
+
+A read-only `CameraService` facade now follows the camera-state declarations in `src/core/physics.js`. It exposes the current camera mode and a primitive snapshot of surface and flight yaw/pitch. It owns no state, exposes no mutable Three.js objects, and does not change camera algorithms.
+
+The agent/character API now observes camera mode through `CameraService.mode`. UI and movement code continue using their existing internal camera variables because they also own mode transitions, pointer/touch input accumulation, avatar visibility, HUD synchronization, and per-mode camera placement.
+
+The camera read/write matrix is documented in [CAMERA_STATE_AUDIT_v0.6.95.md](CAMERA_STATE_AUDIT_v0.6.95.md). The audit shows that camera mode is coupled to lifecycle transitions, while yaw/pitch are interpreted differently by surface, station, buggy, Kinetic Field, and spacecraft paths. A command facade should not be introduced until those transition side effects are mapped.
+
+Static checks confirmed there is exactly one `CameraService` declaration, it appears after the backing camera-state declarations, and the agent API no longer directly references `cameraMode`. A full concatenated-bundle build/syntax check and CyTube runtime/camera test have not been run.
+
 ## Next recommendation
 
-Proceed with a player/movement state ownership inventory before creating another facade. Map the player, camera, flight, ship, landing, vehicle, and support state declarations to their readers and writers. Keep the movement/camera algorithms frozen; use the inventory to identify one narrow read-only snapshot or command boundary. Do not move the shared mutable state yet.
+Map the lifecycle command contracts for `recenterCamera()`, `toggleCameraMode()`, surface/vehicle transitions, and ship transitions. Record all side effects before changing writers. Keep the camera and movement algorithms frozen; do not move mutable camera state yet.
