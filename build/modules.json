@@ -34,6 +34,7 @@
     "src/agents/controllables.js",
     "src/agents/action-registry.js",
     "src/agents/character-and-ecology-api.js",
+    "src/actors/planetary-ecology-service.js",
     "src/runtime/public-api-and-disposal.js"
   ]
 }
