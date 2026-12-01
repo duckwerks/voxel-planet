@@ -110,7 +110,12 @@
     CharacterOwnershipService.setHeld(id, false);
     const body = c && c.getBody ? c.getBody() : null;
     if (body) body.visible = true;
-    if (CharacterOwnershipService.activeId === id) { CharacterOwnershipService.setActiveId("explorer"); setPlayerNameTag(null); }
+    if (CharacterOwnershipService.activeId === id) {
+      // Prevent the outgoing controller's command from continuing on Explorer.
+      ControlService.clearIntent();
+      CharacterOwnershipService.setActiveId("explorer");
+      setPlayerNameTag(null);
+    }
     // Claim and active-character changes affect the published vehicle operator.
     // Refresh after the identity transition so One World cannot retain the released claim.
     VehicleOccupancyPublicationService.refresh();
@@ -133,6 +138,8 @@
     if (existing && existing.by !== by && !opts.force) return { ok: false, error: "ALREADY_CLAIMED", claimedBy: existing.by };
     if (CharacterOwnershipService.activeId !== id && CharacterOwnershipService.activeId !== "explorer") releaseCharacter(CharacterOwnershipService.activeId, true);
     if (CharacterOwnershipService.activeId !== id) CharacterWorldPublicationService.remove(CharacterOwnershipService.activeId);
+    // A new claim starts with neutral agent/script input.
+    ControlService.clearIntent();
     CharacterOwnershipService.setClaim(id, { by, controller, since: Date.now() });
     ControlService.noteControllerActivity();
     CharacterOwnershipService.setActiveId(id);
@@ -156,10 +163,11 @@
     const id = CharacterOwnershipService.activeId, existing = CharacterOwnershipService.getClaim(id);
     const clientName = (window.CLIENT && window.CLIENT.name) ? String(window.CLIENT.name) : "local";
     const by = String(opts.by || (existing && existing.by) || clientName).slice(0, 60);
+    // A handoff transfers authority, not the outgoing controller's last command.
+    ControlService.clearIntent();
     CharacterOwnershipService.setClaim(id, { by, controller, since: Date.now() });
     VehicleOccupancyPublicationService.refresh();
     ControlService.noteControllerActivity();
-    if (controller === "human") ControlService.clearIntent();
     publishActiveCharacterWorldIdentity();
     setStatus("CONTROL // " + characterSummary(id).name.toUpperCase() + " -> " + controller.toUpperCase() + " (" + by + ")");
     return { ok: true, character: characterSummary(id), control: controlOwnerInfo() };
