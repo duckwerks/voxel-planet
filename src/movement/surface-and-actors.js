@@ -318,29 +318,7 @@
     try { loadGeorgeExplorer(); } catch (err) { console.warn("[Kepler Reach] George load start failed", err); }
   }
 
-  function hideProceduralSuitMeshes(hide) {
-    if (!playerAvatar) return;
-    playerAvatar.traverse(obj => {
-      if (!obj.isMesh && !obj.isGroup) return;
-      // Keep equipment, jetpack FX, and the George root visible
-      if (obj.name === "KR_GEORGE_ROOT" || obj.name === "KR_TRASH_CAN_ROBOT_ROOT" || obj.name === "KR_FRONTIER_RAY_GUN") return;
-      if (obj.parent && obj.parent.name === "KR_FRONTIER_RAY_GUN") return;
-      if (playerAvatar.userData.jetpackFlames && playerAvatar.userData.jetpackFlames.includes(obj)) return;
-      // Hide only meshes that were part of the procedural body (no name or suit pieces)
-      if (obj.isMesh && obj.parent === playerAvatar) {
-        obj.visible = !hide;
-      }
-      // Also hide limb group children of procedural arms/legs
-      if (obj.isGroup && obj.parent === playerAvatar && obj.name !== "KR_GEORGE_ROOT" && obj.name !== "KR_TRASH_CAN_ROBOT_ROOT") {
-        // limb groups are unnamed; George root is named
-        let isEquip = false;
-        obj.traverse(c => { if (c.name === "KR_FRONTIER_RAY_GUN") isEquip = true; });
-        if (!isEquip) {
-          obj.visible = !hide;
-        }
-      }
-    });
-  }
+
 
   async function loadGeorgeExplorerInternal() {
     if (!THREE || !playerAvatar || georgeExplorer) return;
@@ -426,7 +404,7 @@
     root.visible=activeExplorerCharacter==="george";
 
     // Keep the original procedural spaceman available as a selectable avatar.
-    hideProceduralSuitMeshes(activeExplorerCharacter!=="original");
+    CharacterVisualAttachmentService.hideProceduralSuitMeshes(activeExplorerCharacter!=="original");
 
     // Mixer for embedded clips
     let mixer = null;
@@ -623,7 +601,7 @@
       // Retain the GLB's independent rigid groups for later joint-level animation.
       model.traverse(o=>{if(o.isGroup&&/^(Point|Point\.001|Point\.002|Cylinder|Cylinder\.001|Cylinder\.002|Cylinder\.003|Cylinder\.004|Cube)$/.test(o.name||""))trashCanExplorer.componentGroups.push(o);});
       model.visible=activeExplorerCharacter==="trash-can";
-      hideProceduralSuitMeshes(activeExplorerCharacter!=="original");
+      CharacterVisualAttachmentService.hideProceduralSuitMeshes(activeExplorerCharacter!=="original");
       refreshExplorerSelectorUI();
       setStatus("TRASH-CAN ROBOT ONLINE // SHARED EXPLORER CONTROLS");
       return trashCanExplorer;
@@ -631,38 +609,9 @@
     return trashCanLoadPromise;
   }
 
-  function attachExplorerGunToImportedModel(model){
-    const gun=explorerEquipment.gun;
-    if(!gun||!model||!playerAvatar)return;
-    model.updateWorldMatrix(true,true);
-    const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
-    // Use a model-relative hand region as fallback. A named right-hand bone
-    // becomes the attachment frame when the imported rig exposes one.
-    const point=new THREE.Vector3(bounds.min.x+size.x*0.77,bounds.min.y+size.y*0.62,bounds.min.z+size.z*0.16);
-    let hand=null;
-    model.traverse(object=>{
-      if(hand||(!object.isBone&&object.type!=="Bone"))return;
-      const name=String(object.name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
-      if(name.includes("righthand")||name.includes("handright")||name==="handr"||name==="rhand")hand=object;
-    });
-    if(gun.parent!==playerAvatar)playerAvatar.attach(gun);
-    gun.position.copy(playerAvatar.worldToLocal(point));
-    gun.rotation.set(0,0,0);gun.scale.set(1,1,1);gun.visible=true;gun.updateMatrixWorld(true);
-    // Non-rigged models use their visual root, so whole-body animation carries
-    // the equipment instead of leaving it behind on the player root.
-    (hand||model).attach(gun);
-    gun.visible=true;
-  }
 
-  function restoreProceduralExplorerGun(){
-    const gun=explorerEquipment.gun,parent=explorerEquipment.proceduralGunParent;
-    if(!gun||!parent)return;
-    if(gun.parent!==parent)parent.add(gun);
-    if(explorerEquipment.proceduralGunPosition)gun.position.copy(explorerEquipment.proceduralGunPosition);
-    if(explorerEquipment.proceduralGunRotation)gun.rotation.copy(explorerEquipment.proceduralGunRotation);
-    if(explorerEquipment.proceduralGunScale)gun.scale.copy(explorerEquipment.proceduralGunScale);
-    gun.visible=true;gun.updateMatrixWorld(true);
-  }
+
+
 
   async function selectExplorerCharacter(characterId){
     const selectionGeneration=++explorerSelectionGeneration;
@@ -672,10 +621,10 @@
       const loaded=await loadTrashCanExplorer();
       if(selectionGeneration!==explorerSelectionGeneration)return false;
       if(!loaded){
-        activeExplorerCharacter="original";restoreProceduralExplorerGun();refreshExplorerSelectorUI();
+        activeExplorerCharacter="original";CharacterVisualAttachmentService.restoreProceduralExplorerGun();refreshExplorerSelectorUI();
         if(georgeExplorer&&georgeExplorer.root)georgeExplorer.root.visible=false;
         if(trashCanExplorer&&trashCanExplorer.root)trashCanExplorer.root.visible=false;
-        hideProceduralSuitMeshes(false);setStatus("TRASH-CAN LOAD FAILED // ORIGINAL SPACEMAN RESTORED",true);return false;
+        CharacterVisualAttachmentService.hideProceduralSuitMeshes(false);setStatus("TRASH-CAN LOAD FAILED // ORIGINAL SPACEMAN RESTORED",true);return false;
       }
     }
     if(requested==="george"&&!georgeExplorer){
@@ -692,10 +641,10 @@
     if(georgeExplorer&&georgeExplorer.root)georgeExplorer.root.visible=requested==="george";
     if(trashCanExplorer&&trashCanExplorer.root)trashCanExplorer.root.visible=requested==="trash-can";
     if(requested==="original"){
-      restoreProceduralExplorerGun();hideProceduralSuitMeshes(false);
+      CharacterVisualAttachmentService.restoreProceduralExplorerGun();CharacterVisualAttachmentService.hideProceduralSuitMeshes(false);
     }else{
-      attachExplorerGunToImportedModel(requested==="george"?georgeExplorer&&georgeExplorer.root:trashCanExplorer&&trashCanExplorer.root);
-      hideProceduralSuitMeshes(true);
+      CharacterVisualAttachmentService.attachExplorerGunToImportedModel(requested==="george"?georgeExplorer&&georgeExplorer.root:trashCanExplorer&&trashCanExplorer.root);
+      CharacterVisualAttachmentService.hideProceduralSuitMeshes(true);
     }
     refreshExplorerSelectorUI();
     setStatus(requested==="trash-can"?"TRASH-CAN ROBOT SELECTED // EXPLORER CONTROLS ONLINE":requested==="george"?"GEORGE-2077 SELECTED // EXPLORER CONTROLS ONLINE":"ORIGINAL SPACEMAN SELECTED // EXPLORER CONTROLS ONLINE");

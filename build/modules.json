@@ -23,6 +23,7 @@
     "src/ui/mobile-controls.js",
     "src/ui/equipment-and-keyboard.js",
     "src/actors/modular-model-system.js",
+    "src/actors/character-visual-attachment-service.js",
     "src/actors/ecology-visual-adapter.js",
     "src/actors/habitat-ecology-service.js",
     "src/world/geometry-and-settlements.js",
