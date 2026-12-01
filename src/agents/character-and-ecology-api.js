@@ -337,7 +337,7 @@
         { body: "luna", altitudeM: roundTo(l.altitude, 1), radiusM: CONFIG.moonRadius, centerM: vecJson(moonWorld.getWorldPosition(new THREE.Vector3())), upM: vecJson(l.up) }
       ];
     }
-    const gravity = pos ? queryGravityField(pos) : null;
+    const gravity = pos ? WorldService.queryGravityField(pos) : null;
     return {
       station, structure: (onFoot && playerAvatar) ? describeStructure(playerAvatar.position) : null,
       surfaceBody: station ? null : (onFoot ? (activeSurfaceBody === "moon" ? "luna" : "haven") : null),
@@ -380,8 +380,8 @@
       ecologyResources: ecologyResourceInventorySnapshot(),
       equipment: { rayGun: { shots: explorerEquipment.shots, hits: explorerEquipment.hits }, jetpackThrusting: explorerEquipment.thrusting },
       world: { schema: WORLD_SCHEMA_VERSION, revision: worldRevision, entities: worldEntities.size,
-        physical: queryPhysicalInteractions({center:frame.pos,radius:18,limit:80}),
-        simulation: evaluateActorPhysics({position:frame.pos,up:frame.up,forward:frame.forward,includeSupport:mode==="walk"||mode==="buggy",lookAhead:8,limit:40}) },
+        physical: WorldService.queryPhysicalInteractions({center:frame.pos,radius:18,limit:80}),
+        simulation: WorldService.evaluateActorPhysics({position:frame.pos,up:frame.up,forward:frame.forward,includeSupport:mode==="walk"||mode==="buggy",lookAhead:8,limit:40}) },
       actions: listActions(false).map(a => a.name),
       // Keep the compact executable-action list stable, but expose parameterized
       // actions separately so agents can discover required arguments even when
@@ -474,13 +474,13 @@
   // ============================================================
   function habitatEcosystemObservation(id="habitat:solar-commons-geode", options={}) {
     const habitatId=String(id||"habitat:solar-commons-geode");
-    const habitat=getWorldEntity(habitatId);
+    const habitat=WorldService.getEntity(habitatId);
     if(!habitat || habitat.kind!=="ecological-habitat") {
       return {schema:"kepler-ecosystem/1",habitatId,available:false,reason:"HABITAT_NOT_FOUND",residents:0,relationships:[]};
     }
     const limit=Math.max(1,Math.min(500,Math.floor(Number(options.limit)||200)));
     const radius=Math.max(1,Math.min(50,Number(options.radius)||12));
-    const residents=listWorldEntities({kind:"ecological-resident",tag:"habitat-resident",limit:500})
+    const residents=WorldService.listEntities({kind:"ecological-resident",tag:"habitat-resident",limit:500})
       .filter(item=>item.parentId===habitatId);
     const positioned=residents.filter(item=>item.transform&&item.transform.position&&item.transform.coordinateSpace!=="parent-local");
     const flora=positioned.filter(item=>item.metadata&&item.metadata.category==="flora");
@@ -560,7 +560,7 @@
     };
   }
   function setHabitatEnvironment(id="habitat:solar-commons-geode",patch={}) {
-    const habitatId=String(id||"habitat:solar-commons-geode"),habitat=getWorldEntity(habitatId);
+    const habitatId=String(id||"habitat:solar-commons-geode"),habitat=WorldService.getEntity(habitatId);
     if(!habitat||habitat.kind!=="ecological-habitat")return {updated:false,reason:"HABITAT_NOT_FOUND"};
     if(!patch||typeof patch!=="object"||Array.isArray(patch))return {updated:false,reason:"INVALID_ENVIRONMENT_PATCH"};
     const current=habitatEnvironmentSnapshot(habitat),next={...current};
@@ -572,12 +572,12 @@
       next[key]=n;
     }
     next.updatedAt=Date.now();
-    setWorldEntityState(habitatId,{environment:next});
+    WorldService.setEntityState(habitatId,{environment:next});
     return {updated:true,habitatId,environment:next};
   }
   function simulateHabitatEcology(id="habitat:solar-commons-geode", options={}) {
     const habitatId=String(id||"habitat:solar-commons-geode");
-    const habitat=getWorldEntity(habitatId);
+    const habitat=WorldService.getEntity(habitatId);
     if(!habitat || habitat.kind!=="ecological-habitat")return {schema:"kepler-ecosystem-simulation/2",habitatId,available:false,reason:"HABITAT_NOT_FOUND",events:[]};
     const requested=Number(options.elapsedHours);
     if(!Number.isFinite(requested) || requested<=0)return {schema:"kepler-ecosystem-simulation/2",habitatId,available:false,reason:"POSITIVE_ELAPSED_HOURS_REQUIRED",events:[]};
@@ -588,7 +588,7 @@
     const lightSuitability=THREE.MathUtils.clamp(environment.light/0.55,0,1);
     const airSuitability=THREE.MathUtils.clamp(environment.airQuality/0.55,0,1);
     const habitatQuality=Number((temperatureSuitability*0.25+waterSuitability*0.3+lightSuitability*0.2+airSuitability*0.25).toFixed(3));
-    const residents=listWorldEntities({kind:"ecological-resident",tag:"habitat-resident",limit:500})
+    const residents=WorldService.listEntities({kind:"ecological-resident",tag:"habitat-resident",limit:500})
       .filter(item=>item.parentId===habitatId && item.state && item.state.alive!==false);
     const flora=residents.filter(item=>item.metadata&&item.metadata.category==="flora");
     const fauna=residents.filter(item=>item.metadata&&item.metadata.category==="fauna");
@@ -614,7 +614,7 @@
       if(biomass>old+0.0001)regenerated++;
       if(stress)stressedPlants++;
       plant.state={...plant.state,alive:true,biomass,lastEcologyStepAt:Date.now(),environmentalStress:stress};
-      setWorldEntityState(plant.item.id,{biomass,lastEcologyStepAt:plant.state.lastEcologyStepAt,environmentalStress:stress});
+      WorldService.setEntityState(plant.item.id,{biomass,lastEcologyStepAt:plant.state.lastEcologyStepAt,environmentalStress:stress});
       applyEcologyVisualState(plant.item.id,"flora",biomass,stress);
     }
     // Herbivores feed on compatible plants in reach; all fauna respond to water and habitat quality.
@@ -638,7 +638,7 @@
         const bite=Math.min(species==="grazer"?0.12:0.08,nearest.state.biomass);
         if(bite>0) {
           nearest.state.biomass=Number((nearest.state.biomass-bite).toFixed(4));
-          setWorldEntityState(nearest.item.id,{biomass:nearest.state.biomass,lastEcologyStepAt:Date.now()});
+          WorldService.setEntityState(nearest.item.id,{biomass:nearest.state.biomass,lastEcologyStepAt:Date.now()});
           applyEcologyVisualState(nearest.item.id,"flora",nearest.state.biomass,false);
           hunger=Math.max(0,hunger-(species==="grazer"?0.42:0.34));energy=Math.min(1,energy+0.18);
           ate=true;fed++;consumed+=bite;
@@ -649,10 +649,10 @@
       const stress=habitatQuality<0.42||hydration<0.35;
       if(stress){health=Math.max(0,health-elapsedHours*0.0025*(1-habitatQuality+Math.max(0,0.35-hydration)));stressedAnimals++;}
       else health=Math.min(1,health+elapsedHours*0.0005);
-      setWorldEntityState(animal.id,{hunger:Number(hunger.toFixed(4)),energy:Number(energy.toFixed(4)),hydration:Number(hydration.toFixed(4)),health:Number(health.toFixed(4)),environmentalStress:stress,lastEcologyStepAt:Date.now(),lastFeedingStep:ate});
+      WorldService.setEntityState(animal.id,{hunger:Number(hunger.toFixed(4)),energy:Number(energy.toFixed(4)),hydration:Number(hydration.toFixed(4)),health:Number(health.toFixed(4)),environmentalStress:stress,lastEcologyStepAt:Date.now(),lastFeedingStep:ate});
       applyEcologyVisualState(animal.id,"fauna",health,stress);
     }
-    setWorldEntityState(habitatId,{environment});
+    WorldService.setEntityState(habitatId,{environment});
     return {
       schema:"kepler-ecosystem-simulation/2",habitatId,available:true,elapsedHours,
       environment:{...environment,temperatureSuitability:Number(temperatureSuitability.toFixed(3)),waterSuitability:Number(waterSuitability.toFixed(3)),lightSuitability:Number(lightSuitability.toFixed(3)),airSuitability:Number(airSuitability.toFixed(3)),habitatQuality},
@@ -664,10 +664,10 @@
 
     function habitatEcologyState(id="habitat:solar-commons-geode") {
     const habitatId=String(id||"habitat:solar-commons-geode");
-    const residents=listWorldEntities({kind:"ecological-resident",tag:"habitat-resident",limit:500}).filter(item=>item.parentId===habitatId);
+    const residents=WorldService.listEntities({kind:"ecological-resident",tag:"habitat-resident",limit:500}).filter(item=>item.parentId===habitatId);
     const plants=residents.filter(item=>item.metadata&&item.metadata.category==="flora");
     const animals=residents.filter(item=>item.metadata&&item.metadata.category==="fauna");
     const avg=items=>items.length?Number((items.reduce((sum,item)=>sum+Number(item.state&&item.state.biomass||0),0)/items.length).toFixed(3)):null;
-    return {schema:"kepler-ecosystem-state/2",habitatId,environment:(()=>{const h=getWorldEntity(habitatId);return h?habitatEnvironmentSnapshot(h):null;})(),plants:{count:plants.length,averageBiomass:avg(plants)},animals:animals.map(item=>({id:item.id,species:item.metadata&&item.metadata.species,hunger:Number(item.state&&item.state.hunger||0),energy:Number(item.state&&item.state.energy||1),hydration:Number(item.state&&item.state.hydration||0.9),health:Number(item.state&&item.state.health||1),environmentalStress:!!(item.state&&item.state.environmentalStress),visualState:(()=>{const e=worldEntities.get(item.id);return e&&e.object&&e.object.userData.krEcologyVisualState||null;})(),lastFeedingStep:!!(item.state&&item.state.lastFeedingStep)}))};
+    return {schema:"kepler-ecosystem-state/2",habitatId,environment:(()=>{const h=WorldService.getEntity(habitatId);return h?habitatEnvironmentSnapshot(h):null;})(),plants:{count:plants.length,averageBiomass:avg(plants)},animals:animals.map(item=>({id:item.id,species:item.metadata&&item.metadata.species,hunger:Number(item.state&&item.state.hunger||0),energy:Number(item.state&&item.state.energy||1),hydration:Number(item.state&&item.state.hydration||0.9),health:Number(item.state&&item.state.health||1),environmentalStress:!!(item.state&&item.state.environmentalStress),visualState:(()=>{const e=worldEntities.get(item.id);return e&&e.object&&e.object.userData.krEcologyVisualState||null;})(),lastFeedingStep:!!(item.state&&item.state.lastFeedingStep)}))};
   }
 
