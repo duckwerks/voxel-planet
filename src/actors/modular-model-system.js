@@ -251,7 +251,30 @@
     const sockets = host && host.userData && host.userData.krSockets;
     const socket = sockets && sockets[socketName];
     if (!socket) throw new Error("Unknown attachment socket: " + socketName);
+
+    const previous = socket.userData && socket.userData.krAttachedModule;
+    if (previous === moduleObject) {
+      if (moduleObject.parent !== socket) socket.add(moduleObject);
+      return moduleObject;
+    }
+
+    // Attach first: if Three.js rejects the new object, the current module
+    // remains in place. A socket owns one replaceable module, not a growing
+    // collection of visual children.
     socket.add(moduleObject);
+    if (!socket.userData) socket.userData = {};
+    socket.userData.krAttachedModule = moduleObject;
+
+    // Only dispose a previous module that is still owned by this socket.
+    // Arbitrary Object3D inputs may have externally shared geometry/materials,
+    // so those are detached but never resource-disposed here.
+    if (previous && previous !== moduleObject && previous.parent === socket) {
+      if (modularModels.instances.has(previous)) {
+        disposeModularModelObject(previous);
+      } else {
+        socket.remove(previous);
+      }
+    }
     return moduleObject;
   }
 
