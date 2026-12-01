@@ -70,7 +70,7 @@ The new `ControlService` owns no state and does not replace keyboard/touch input
 
 ## Completed camera command audit
 
-The camera command inventory is now documented in [CAMERA_COMMAND_CONTRACTS_v0.6.95.md](CAMERA_COMMAND_CONTRACTS_v0.6.95.md). It covers all direct `cameraMode` writes and every `recenterCamera()` / `toggleCameraMode()` call site in the 31-fragment manifest. The result is to keep `CameraService` read-only: the existing commands are already shared across touch UI, keyboard, agent actions and lifecycle code, while mode assignments remain tied to branch-specific transition side effects. A second command facade would currently be an alias rather than a meaningful ownership boundary.
+The camera command inventory is now documented in [CAMERA_COMMAND_CONTRACTS_v0.6.95.md](CAMERA_COMMAND_CONTRACTS_v0.6.95.md). It covers all direct `cameraMode` writes and every `recenterCamera()` / `toggleCameraMode()` call site in the 32-fragment manifest. The result is to keep `CameraService` read-only: the existing commands are already shared across touch UI, keyboard, agent actions and lifecycle code, while mode assignments remain tied to branch-specific transition side effects. A second command facade would currently be an alias rather than a meaningful ownership boundary.
 
 ## Haven resource registry consumer migration
 
@@ -108,7 +108,7 @@ The registry implementation in `src/core/world-registry.js` remains the owner an
 
 ## Locomotion state write inventory
 
-The following is a static writer inventory across all 31 fragments for the bounded state group `onFoot`, `playerInSpaceFlight`, `playerGrounded`, `playerSupportFrame`, `playerHeading`, `playerUp`, and `playerFlightForward`.
+The following is a static writer inventory across all 32 fragments for the bounded state group `onFoot`, `playerInSpaceFlight`, `playerGrounded`, `playerSupportFrame`, `playerHeading`, `playerUp`, and `playerFlightForward`.
 
 | State | Declaration | Writers / mutation sites | Ownership observation |
 |---|---|---|---|
@@ -134,7 +134,7 @@ A first consumer migration is complete: agent world diagnostics now obtain schem
 
 The two render-specific registry accesses have now been isolated in `src/actors/ecology-visual-adapter.js`, exposed through the narrow `EcologyVisualService` interface. The adapter owns only the visual side effects and the visual-state observation; it does not own entity identity, simulation state, or lifecycle. The ecology API now calls `EcologyVisualService.apply()` for flora/fauna appearance updates and `EcologyVisualService.getState()` for reported visual state. The latter returns a shallow copy so callers do not receive the mutable `userData` object.
 
-Static source checks confirm that the character/ecology API no longer references `worldEntities` directly, that the old local visual mutator was removed, and that the adapter is ordered before its consumer in the 31-fragment manifest. This is a genuine render-adapter boundary, not a new world registry or duplicate simulation.
+Static source checks confirm that the character/ecology API no longer references `worldEntities` directly, that the old local visual mutator was removed, and that the adapter is ordered before its consumer in the 32-fragment manifest. This is a genuine render-adapter boundary, not a new world registry or duplicate simulation.
 
 Next, inspect other consumer modules for direct reads of registry internals or Three.js object fields that can be migrated to existing snapshot/query interfaces. Avoid broadening `WorldService` with raw-object accessors. Do not move locomotion state or alter movement algorithms.
 
@@ -187,5 +187,5 @@ Before implementing that seam, preserve these contracts explicitly:
 - Username matching normalization and initialization timing.
 - The public `KeplerReach.characters` and `agent.command({character})` surfaces.
 
-No character-ownership code was moved in this audit. The next implementation should introduce only the ledger boundary, leave actor lifecycle effects in the current coordinator, and migrate the control system's direct map reads. Do not extract the spawn/placement routines or name-tag renderer as part of that increment.
+At the time of this audit, no character-ownership code had been moved. The follow-on implementation has now introduced the ledger boundary described above: roster/claim/held/username state and active identity live in `CharacterOwnershipService`; actor lifecycle effects remain in the current coordinator; and the control system no longer reads the ledger's private maps directly. The spawn/placement routines and name-tag renderer remain deliberately unextracted.
 
