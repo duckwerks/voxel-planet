@@ -52,5 +52,13 @@ const VehicleInteractionService = Object.freeze({
         reason,rangeM:s.boardRange,hint:s.boardHint
       };
     });
+  },
+  execute(vehicleId, frame) {
+    const id=String(vehicleId||"");
+    const entry=this.observe(frame).find(item=>item.id===id);
+    if(!entry)return {ok:false,error:"UNKNOWN_VEHICLE",vehicleId:id};
+    if(!entry.canInteract||!entry.action)return {ok:false,error:"UNAVAILABLE",reason:entry.reason||"vehicle interaction unavailable",vehicleId:id};
+    // Re-run the existing action's own availability check immediately before execution.
+    return ActionService.execute(entry.action,{vehicleId:id});
   }
 });

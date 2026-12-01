@@ -407,7 +407,7 @@
       characters: CharacterOwnershipService.list().map(c => ({ id: c.id, name: c.name, role: c.role, description: c.description, claim: CharacterOwnershipService.hasClaim(c.id) ? characterSummary(c.id) : null })),
       controllables: ControllableRegistryService.list().map(c => ({ id: c.id, label: c.label, mode: c.mode, help: c.help, actions: c.actionNames.slice() })),
       command: {
-        usage: "await KeplerReach.agent.command({ character?, action?, params?, intent?, hold?, wait?, stop?, by? })",
+        usage: "await KeplerReach.agent.command({ character?, vehicleInteraction?:{vehicleId}, action?, params?, intent?, hold?, wait?, stop?, by? })",
         notes: [
           "intent is applied for `hold` ms (default 800), then expires, so an idle agent never runs away.",
           "wait (ms, max 10000) pauses before the returned state snapshot; hold implies wait.",
@@ -440,7 +440,7 @@
       "You are playing Kepler Reach through window.KeplerReach.agent.",
       "Loop: state = KeplerReach.state(); decide; await KeplerReach.agent.command({...}).",
       "Movement: command({ intent:{ forward:1, turn:-0.5 }, hold:1000 }) moves for one second then stops.",
-      "One-off: command({ action:'board_ship' }) / 'vehicle_toggle' / 'buy' {item} / 'talk_nearest' ...",
+      "One-off: command({ action:'board_ship' }) / 'vehicle_toggle' / 'buy' {item} / 'talk_nearest' ...; vehicleInteraction:{vehicleId:'haven-rover'} resolves an available interaction by stable vehicle ID.",
       "Look at state.nearby (distanceM, bearingDeg: 0 ahead, +90 right) to find things; state.actions lists what is possible right now.",
       "state.mode tells you which controls matter (walk, jetpack, ship, buggy, boat, jetski) and modeHelp explains them.",
       "To play a roster character: command({ character:'benis', by:'MyAgent' }). Release with KeplerReach.characters.release('benis').",
@@ -455,6 +455,12 @@
     if (cmd.character) {
       out.character = claimCharacter(cmd.character, { by, controller: ["agent", "script", "human"].includes(cmd.controller) ? cmd.controller : "agent", force: !!cmd.force });
       if (!out.character.ok) out.ok = false;
+    }
+    if (cmd.vehicleInteraction) {
+      const request=cmd.vehicleInteraction;
+      const vehicleId=typeof request==="string"?request:request.vehicleId;
+      out.vehicleInteraction=VehicleInteractionService.execute(vehicleId,getControlFrame());
+      if(!out.vehicleInteraction.ok)out.ok=false;
     }
     if (cmd.action) {
       out.action = ActionService.execute(cmd.action, cmd.params);

@@ -30,3 +30,13 @@ Vehicle-specific boarding/disembarking, movement, camera transitions, occupancy 
 ## Agent integration
 
 `KeplerReach.state().vehicleInteractions` exposes the current interaction snapshot. The public actions remain `KeplerReach.actions.run(name, params)` and `KeplerReach.agent.command({action})`.
+
+## Vehicle-aware agent command
+
+Agents may request an interaction by stable One World vehicle ID:
+
+```js
+await KeplerReach.agent.command({ vehicleInteraction: { vehicleId: "haven-rover" } });
+```
+
+A string shorthand is also accepted: `vehicleInteraction: "haven-rover"`. The service takes a fresh proximity/capability snapshot, resolves the existing action name, then delegates to `ActionService.execute`, which rechecks the action's own availability. Unknown IDs return `UNKNOWN_VEHICLE`; unavailable interactions return `UNAVAILABLE`. No action names or existing parameter contracts are removed. This command requests the currently available interaction; it does not force a particular seat or role.
