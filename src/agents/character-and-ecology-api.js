@@ -131,7 +131,7 @@
     if (existing && existing.by !== by && !opts.force) return { ok: false, error: "ALREADY_CLAIMED", claimedBy: existing.by };
     if (localCharacterId !== id && localCharacterId !== "explorer") releaseCharacter(localCharacterId, true);
     characterClaims.set(id, { by, controller, since: Date.now() });
-    lastAgentInputAt = performance.now();
+    ControlService.noteControllerActivity();
     localCharacterId = id;
     if (id !== "explorer") {
       characterHeld.add(id);
@@ -152,14 +152,13 @@
     const clientName = (window.CLIENT && window.CLIENT.name) ? String(window.CLIENT.name) : "local";
     const by = String(opts.by || (existing && existing.by) || clientName).slice(0, 60);
     characterClaims.set(id, { by, controller, since: Date.now() });
-    lastAgentInputAt = performance.now();
+    ControlService.noteControllerActivity();
     if (controller === "human") ControlService.clearIntent();
     setStatus("CONTROL // " + characterSummary(id).name.toUpperCase() + " -> " + controller.toUpperCase() + " (" + by + ")");
     return { ok: true, character: characterSummary(id), control: controlOwnerInfo() };
   }
   function controlOwnerInfo() {
-    const locked = humanInputLocked();
-    return { controller: localControllerType(), humanLocked: locked, graceMsLeft: locked ? Math.max(0, Math.round(HUMAN_LOCK_GRACE_MS - (performance.now() - lastAgentInputAt))) : 0 };
+    return ControlService.ownershipSnapshot(localControllerType());
   }
 
   function bindUsername(username, id) {
