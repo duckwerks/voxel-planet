@@ -298,3 +298,12 @@ The service delegates entity reads/writes to the existing `WorldService` and vis
 The public `KeplerReach.ecology` methods now call the service. The phase acceptance capability check also tests the service's simulation method. Public method names, argument defaults, result schemas, error reasons, numerical formulas, explicit-step timing, and visual update calls are preserved. No habitat simulation algorithm was intentionally changed.
 
 The service is ordered immediately after `EcologyVisualService` and before the agent/public API consumers. Full concatenated-bundle syntax/build validation and live CyTube habitat tests remain outstanding.
+
+
+## Eighth interface increment — planetary ecology service
+
+The regional planetary ecology implementation has been extracted from `src/runtime/public-api-and-disposal.js` into `src/actors/planetary-ecology-service.js`. The service now owns the regional state map and exposes `observe`, `simulateRegion`, `regions`, `regionCount`, and the vegetation visual update capability used by the phase acceptance audit. Public `KeplerReach.ecology.planetary` methods and the phase capability checks delegate through this service.
+
+This is a real domain/file boundary, but not yet an independent runtime package. The implementation still depends on shared-scope terrain/climate/hydrology functions, Three.js, live `planetWorld` and `ambientFauna` objects, ecology resource records, settlement placement checks, and the existing fauna offspring sequence. Those dependencies are intentionally retained rather than introducing adapter layers or moving mutable runtime ownership in the same increment. The service fragment is ordered after the agent/character API and immediately before the public API, so all existing runtime dependencies are initialized before the service and all public consumers run after it.
+
+The extracted function bodies and ecological formulas were moved without intentional changes. Regional cell identity, state initialization, observation schemas, explicit-step timing/cap, water and nutrient proxies, feeding, reproduction, predation, mortality, resource regrowth, and vegetation visual response remain as before. Static syntax/reference checks are being performed; full bundle build and CyTube ecological gameplay validation remain outstanding.
