@@ -10,7 +10,7 @@ const FaunaWorldPublicationService = Object.freeze({
       tags:["actor","living-actor","fauna",String(creature.kind||"unknown")],
       persistence:"world",material:"living-organism",
       metadata:{species:String(creature.kind||"unknown"),ecology:"planetary"},
-      state:{alive:true,behavior:creature.state||"wandering"}
+      state:{alive:true}
     });
   },
   remove(creatureOrId) {
