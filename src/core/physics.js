@@ -93,6 +93,9 @@
   const SOLID_SKIN = PLAYER_CAPSULE.radius + PLAYER_CAPSULE.groundSkin;
 
   function rebuildSolidColliderCache(){
+    // Keep the previous managed objects long enough to reconcile their
+    // One World records against the scene's newly discovered physics set.
+    const previousSpatialObjects=new Set([...solidColliders,...walkableSurfaces]);
     solidColliders.length=0;
     walkableSurfaces.length=0;
     solidCache=new WeakMap();
@@ -112,6 +115,15 @@
       if(node.userData.krWalkableSurface)walkableSurfaces.push(node);
     });
     solidColliders.push(...colliderParts);
+    const currentSpatialObjects=new Set([...solidColliders,...walkableSurfaces]);
+    for(const staleObject of previousSpatialObjects){
+      if(currentSpatialObjects.has(staleObject))continue;
+      // Remove only records still owned by this exact Object3D. This avoids
+      // deleting a replacement object that happens to reuse the same world id.
+      for(const [id,entity] of worldEntities){
+        if(entity.object===staleObject)removeWorldEntity(id);
+      }
+    }
     // ONE WORLD bridge: collision geometry is still handled by the mature
     // solid broad/narrow-phase pipeline, but every collider now has a shared
     // entity identity and can be discovered through World queries.
