@@ -889,7 +889,7 @@
       guide: agentGuide
     },
     characters: {
-      list() { return Array.from(characterRoster.values()).map(c => ({ id: c.id, name: c.name, role: c.role, description: c.description, usernames: c.usernames.slice(), claim: characterClaims.has(c.id) ? characterSummary(c.id) : null })); },
+      list() { return CharacterOwnershipService.list().map(c => ({ id: c.id, name: c.name, role: c.role, description: c.description, usernames: c.usernames.slice(), claim: CharacterOwnershipService.hasClaim(c.id) ? characterSummary(c.id) : null })); },
       get active() { return characterSummary(); },
       claim: claimCharacter,
       release: releaseCharacter,
