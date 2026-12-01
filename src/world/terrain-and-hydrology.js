@@ -845,7 +845,7 @@
       mesh.userData.krWaterFeature={id:lake.id,kind:"lake",basinId:lake.basinId,waterLevelElevation:lake.waterLevelElevation,estimatedSurfaceAreaSquareMetres:lake.estimatedSurfaceAreaSquareMetres,sourceResolutionDegrees:5,renderSubcellDegrees:1};
       mesh.renderOrder=3;
       root.add(mesh);
-      registerWorldEntity(mesh,{id:lake.id,kind:"water-body",name:"Haven Lake",material:"water",tags:["water","lake","environment","non-solid"],state:{waterLevelElevation:lake.waterLevelElevation,basinId:lake.basinId}});
+      WorldService.registerEntity(mesh,{id:lake.id,kind:"water-body",name:"Haven Lake",material:"water",tags:["water","lake","environment","non-solid"],state:{waterLevelElevation:lake.waterLevelElevation,basinId:lake.basinId}});
       lakeCount++;
     }
     const riverSystems=geography.rivers.systems.slice().sort((a,b)=>b.peakAccumulation-a.peakAccumulation).slice(0,16);
@@ -884,7 +884,7 @@
       mesh.userData.krWaterFeature={id:river.id,kind:"river",basinId:river.basinId,outletType:river.outletType,peakAccumulation:river.peakAccumulation,sourceResolutionDegrees:5,renderedWidthMetres:radius*2};
       mesh.renderOrder=4;
       root.add(mesh);
-      registerWorldEntity(mesh,{id:river.id,kind:"watercourse",name:"Haven River",material:"water",tags:["water","river","environment","non-solid"],state:{basinId:river.basinId,outletType:river.outletType,peakAccumulation:river.peakAccumulation}});
+      WorldService.registerEntity(mesh,{id:river.id,kind:"watercourse",name:"Haven River",material:"water",tags:["water","river","environment","non-solid"],state:{basinId:river.basinId,outletType:river.outletType,peakAccumulation:river.peakAccumulation}});
       riverCount++;
     }
     world.add(root);
