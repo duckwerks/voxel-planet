@@ -1,0 +1,69 @@
+// Owns pluggable actor-controller registrations and their action bindings.
+// Intent arbitration and frame application remain in ControlService/control-system.
+const ControllableRegistryService = (() => {
+  const records = new Map();
+  const warned = new Set();
+
+  function active() {
+    for (const spec of records.values()) {
+      try { if (spec.isActive()) return spec; } catch (_) { /* ignore unavailable controllers */ }
+    }
+    return null;
+  }
+
+  function register(spec) {
+    if (!spec || typeof spec !== "object") throw new Error("registerControllable needs a spec object.");
+    if (!validModelId(spec.id)) throw new Error("Controllable id must be 1-80 safe identifier characters.");
+    if (typeof spec.isActive !== "function") throw new Error("Controllable needs isActive().");
+    const record = {
+      id: spec.id, label: String(spec.label || spec.id), mode: String(spec.mode || spec.id),
+      help: String(spec.help || ""), captureInput: spec.captureInput !== false,
+      isActive: spec.isActive, applyIntent: typeof spec.applyIntent === "function" ? spec.applyIntent : null,
+      getState: typeof spec.getState === "function" ? spec.getState : null,
+      getObject: typeof spec.getObject === "function" ? spec.getObject : null,
+      actionNames: []
+    };
+    records.set(record.id, record);
+    if (spec.actions && typeof spec.actions === "object") {
+      for (const name of Object.keys(spec.actions)) {
+        const full = record.id + "." + name;
+        ActionService.register(full, { ...spec.actions[name], source: record.id });
+        record.actionNames.push(full);
+      }
+    }
+    let registered = true;
+    return {
+      id: record.id,
+      unregister() {
+        if (!registered) return false;
+        registered = false;
+        for (const name of record.actionNames) ActionService.unregister(name);
+        if (records.get(record.id) === record) records.delete(record.id);
+        warned.delete(record.id);
+        return true;
+      }
+    };
+  }
+
+  function run(delta) {
+    for (const spec of records.values()) {
+      let isActive = false;
+      try { isActive = !!spec.isActive(); } catch (_) { isActive = false; }
+      if (!isActive || !spec.applyIntent) continue;
+      try { spec.applyIntent({ ...controlFrameIntent }, delta); }
+      catch (error) {
+        if (!warned.has(spec.id)) {
+          warned.add(spec.id);
+          console.error("[Kepler Reach] Controllable failed:", spec.id, error);
+        }
+      }
+    }
+  }
+
+  return Object.freeze({
+    register,
+    active,
+    list: () => Array.from(records.values()),
+    run
+  });
+})();

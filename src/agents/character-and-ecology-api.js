@@ -256,7 +256,7 @@
     }
     const npcs = solarHabitatStation && solarHabitatStation.userData.biosphere && solarHabitatStation.userData.biosphere.npcs;
     if (npcs) for (const npc of npcs) add("solar-" + String(npc.name).toLowerCase().replace(/[^a-z0-9]+/g, "-"), "npc", npc.name, npc.group, { hint: "talk_nearest within 8.5 m" });
-    for (const spec of controllables.values()) {
+    for (const spec of ControllableRegistryService.list()) {
       if (!spec.getObject) continue;
       try { add(spec.id, "vehicle", spec.label, spec.getObject()); } catch (_) { /* ignore */ }
     }
@@ -404,7 +404,7 @@
       modes: MODE_HELP,
       actions: ActionService.list(true),
       characters: CharacterOwnershipService.list().map(c => ({ id: c.id, name: c.name, role: c.role, description: c.description, claim: CharacterOwnershipService.hasClaim(c.id) ? characterSummary(c.id) : null })),
-      controllables: Array.from(controllables.values()).map(c => ({ id: c.id, label: c.label, mode: c.mode, help: c.help, actions: c.actionNames })),
+      controllables: ControllableRegistryService.list().map(c => ({ id: c.id, label: c.label, mode: c.mode, help: c.help, actions: c.actionNames.slice() })),
       command: {
         usage: "await KeplerReach.agent.command({ character?, action?, params?, intent?, hold?, wait?, stop?, by? })",
         notes: [
