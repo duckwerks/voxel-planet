@@ -11,6 +11,7 @@
     "src/ui/mobile-controls.js",
     "src/ui/equipment-and-keyboard.js",
     "src/actors/modular-model-system.js",
+    "src/actors/ecology-visual-adapter.js",
     "src/world/geometry-and-settlements.js",
     "src/world/terrain-and-hydrology.js",
     "src/world/haven-settlement.js",
