@@ -7,6 +7,7 @@
     "src/actors/physical-body-registry-service.js",
     "src/actors/vehicle-world-identity-service.js",
     "src/actors/vehicle-occupancy-publication-service.js",
+    "src/actors/vehicle-control-ownership-service.js",
     "src/actors/vehicle-state-reconciliation-service.js",
     "src/actors/vehicle-interaction-service.js",
     "src/actors/fauna-world-publication-service.js",

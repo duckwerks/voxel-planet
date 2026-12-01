@@ -379,6 +379,7 @@
       rover: havenBuggy ? { driving: buggyMode, occupants: Array.from(havenBuggy.userData.occupants ? havenBuggy.userData.occupants.values() : []).map(o => ({ id: o.id, type: o.type, label: o.label, slot: o.slot })) } : null,
       nearby: nearbyEntities(frame, 160, 14),
       vehicleInteractions: VehicleInteractionService.observe(frame),
+      vehicleControlOwnership: VehicleControlOwnershipService.snapshot(),
       vehicleReconciliation: VehicleStateReconciliationService.reconcile(),
       destinations: destinationsList(frame),
       events: statusLog.slice(-12),
