@@ -1312,7 +1312,7 @@
         creature.group.quaternion.copy(creature.baseQuaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.sin(seconds*0.7+creature.phase)*0.08));
       }
     }
-    updateFaunaPhysicsObservations(time);
+    FaunaPhysicsObservationService.update(time,ambientFauna);
     for(const leaf of habitatGateLeaves){
       const target=habitatGateOpen?leaf.side*1.12:0;
       leaf.hinge.rotation.y+=(target-leaf.hinge.rotation.y)*0.09;
@@ -1354,36 +1354,10 @@
       });
       if(creatures.length>=limit)break;
     }
+    const physicsSnapshot=FaunaPhysicsObservationService.snapshot();
     return {schema:"kepler-ecology/8",version:CONFIG.version,released:!!faunaReleased,
-      probeRateHz:4,lastProbeCount:faunaPhysicsProbeCount,creatureCount:ambientFauna.length,returned:creatures.length,creatures};
+      probeRateHz:physicsSnapshot.probeRateHz,lastProbeCount:physicsSnapshot.lastProbeCount,creatureCount:ambientFauna.length,returned:creatures.length,creatures};
   }
 
-  function updateFaunaPhysicsObservations(time) {
-    const seconds=time*0.001;
-    if(seconds-faunaPhysicsProbeTime<0.25)return;
-    faunaPhysicsProbeTime=seconds;
-    let probed=0;
-    for(const creature of ambientFauna){
-      if(!creature.group||!creature.group.visible)continue;
-      creature.group.updateWorldMatrix(true,false);
-      const orientation=creature.group.getWorldQuaternion(new THREE.Quaternion());
-      const up=new THREE.Vector3(0,1,0).applyQuaternion(orientation).normalize();
-      const forward=new THREE.Vector3(0,0,1).applyQuaternion(orientation).normalize();
-      const groundDweller=creature.kind!=="mote";
-      try{
-        creature.physicsObservation=evaluateActorPhysics({
-          actor:creature.group,up:up.toArray(),forward:forward.toArray(),
-          radius:creature.kind==="grazer"?0.62:(creature.kind==="hopper"?0.38:0.22),
-          height:creature.kind==="grazer"?1.9:(creature.kind==="hopper"?1.15:0.55),
-          lookAhead:groundDweller?3.5:0,includeSupport:groundDweller,limit:8,
-          preferredSupportObject:creature.supportObject||null
-        });
-        creature.physicsObservation.observedAtS=Number(seconds.toFixed(2));
-      }catch(error){
-        creature.physicsObservation={available:false,error:String(error&&error.message||error),observedAtS:Number(seconds.toFixed(2))};
-      }
-      probed++;
-    }
-    faunaPhysicsProbeCount=probed;
-  }
+
 
