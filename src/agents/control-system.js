@@ -195,7 +195,12 @@
     get mode() { return getControlMode(); },
     get frameIntent() { return { ...controlFrameIntent }; },
     get agentIntent() { return { ...agentControl.intent }; },
-    snapshot() { return { active: !!agentControl.active, by: agentControl.by, intent: { ...agentControl.intent } }; }
+    snapshot() { return { active: !!agentControl.active, by: agentControl.by, intent: { ...agentControl.intent } }; },
+    noteControllerActivity() { lastAgentInputAt = performance.now(); return lastAgentInputAt; },
+    ownershipSnapshot(controller) {
+      const locked = controller !== "human" && performance.now() - lastAgentInputAt < HUMAN_LOCK_GRACE_MS;
+      return { controller: controller || "human", humanLocked: locked, graceMsLeft: locked ? Math.max(0, Math.round(HUMAN_LOCK_GRACE_MS - (performance.now() - lastAgentInputAt))) : 0 };
+    }
   });
 
   // ------------------------------------------------------------
