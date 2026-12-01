@@ -70,7 +70,7 @@ The new `ControlService` owns no state and does not replace keyboard/touch input
 
 ## Completed camera command audit
 
-The camera command inventory is now documented in [CAMERA_COMMAND_CONTRACTS_v0.6.95.md](CAMERA_COMMAND_CONTRACTS_v0.6.95.md). It covers all direct `cameraMode` writes and every `recenterCamera()` / `toggleCameraMode()` call site in the 30-fragment manifest. The result is to keep `CameraService` read-only: the existing commands are already shared across touch UI, keyboard, agent actions and lifecycle code, while mode assignments remain tied to branch-specific transition side effects. A second command facade would currently be an alias rather than a meaningful ownership boundary.
+The camera command inventory is now documented in [CAMERA_COMMAND_CONTRACTS_v0.6.95.md](CAMERA_COMMAND_CONTRACTS_v0.6.95.md). It covers all direct `cameraMode` writes and every `recenterCamera()` / `toggleCameraMode()` call site in the 31-fragment manifest. The result is to keep `CameraService` read-only: the existing commands are already shared across touch UI, keyboard, agent actions and lifecycle code, while mode assignments remain tied to branch-specific transition side effects. A second command facade would currently be an alias rather than a meaningful ownership boundary.
 
 ## Haven resource registry consumer migration
 
@@ -108,7 +108,7 @@ The registry implementation in `src/core/world-registry.js` remains the owner an
 
 ## Locomotion state write inventory
 
-The following is a static writer inventory across all 30 fragments for the bounded state group `onFoot`, `playerInSpaceFlight`, `playerGrounded`, `playerSupportFrame`, `playerHeading`, `playerUp`, and `playerFlightForward`.
+The following is a static writer inventory across all 31 fragments for the bounded state group `onFoot`, `playerInSpaceFlight`, `playerGrounded`, `playerSupportFrame`, `playerHeading`, `playerUp`, and `playerFlightForward`.
 
 | State | Declaration | Writers / mutation sites | Ownership observation |
 |---|---|---|---|
@@ -141,3 +141,51 @@ Next, inspect other consumer modules for direct reads of registry internals or T
 ## Validation status
 
 This audit is based on static source inspection. It does not establish runtime correctness. The ControlService facade and consumer migration have been committed on the modularization branch, but a full concatenated build/syntax check and CyTube runtime/gameplay test remain outstanding.
+
+
+## Character ownership and actor-lifecycle audit
+
+**Audit scope:** `src/agents/character-and-ecology-api.js`, `src/agents/control-system.js`, `src/runtime/initialize.js`, `src/runtime/public-api-and-disposal.js`, `src/agents/action-registry.js`, and `src/agents/controllables.js`.
+
+### Current ownership map
+
+| Concern | Current owner | Observed behavior / coupling |
+|---|---|---|
+| Character roster | `character-and-ecology-api.js` | `characterRoster` stores metadata plus `getBody` and `spawn` callbacks. |
+| Claims and claimant identity | `character-and-ecology-api.js` | `characterClaims` stores claimant, controller type and claim timestamp. |
+| Active local character | `character-and-ecology-api.js` | `localCharacterId` selects the player identity and is read by the control system. |
+| AI-held marker | `character-and-ecology-api.js` | `characterHeld` is changed on claim/release and exposed as `aiSuspended`; the inspected fragment defines `characterAIHeld()` but does not call it. |
+| Username mapping | `character-and-ecology-api.js` | Explicit bindings plus roster username aliases resolve the local CyTube username during initialization. |
+| Controller arbitration | `control-system.js` | `localControllerType()` directly reads `characterClaims` and `localCharacterId`; human-input lockout and its 20-second grace timer remain here. |
+| Actor spawn / placement | `character-and-ecology-api.js` | Character callbacks call station/surface placement routines that reset vehicle state, attach the player avatar, set gravity-relative orientation, and complete on-foot entry. |
+| NPC visibility | `character-and-ecology-api.js` | Claim hides the registered NPC body; release makes it visible again. |
+| Player name tag | `character-and-ecology-api.js` | Creates/disposes a Three.js sprite and texture attached to `playerAvatar`. |
+| Public API | `character-and-ecology-api.js` and `public-api-and-disposal.js` | The API exposes list/get-active/claim/release/handoff/reclaim/register/bind/auto-claim and agent commands can claim a character. |
+| Automatic claim | `runtime/initialize.js` | Calls `autoClaimCharacter()` after world generation and before the runtime reports fully online. |
+
+### Important findings
+
+1. **The ownership ledger has a direct reverse dependency.** The control system reads `characterClaims` and `localCharacterId` directly to determine the active controller. The recent ControlService timing methods encapsulate the watchdog timer and grace constant, but they do not yet encapsulate this character-ownership lookup.
+2. **Claiming is also a player lifecycle transition.** It may release a previous character, update the claim, mark the NPC as held, hide its body, invoke a spawn callback, reposition and reorient the player, reset vehicle/flight state, change camera/on-foot state, create a name tag, and write HUD status.
+3. **Release has asymmetric side effects.** It removes the claim and held marker, restores the NPC body's visibility, resets the active character to Explorer, removes the name tag, and optionally writes status. It does not run a general player despawn or restore a saved prior transform.
+4. **Handoff is a controller change, not a character switch.** It preserves the active identity, updates the claim timestamp/controller, notes controller activity, clears agent intent when handing to a human, and updates status.
+5. **The roster is extensible but callbacks are game-specific.** The built-in Benis, Moon Man and Sancho entries use scene references and player-placement functions. Moving these callbacks into a generic registry module would simply relocate the same shared-scope coupling.
+6. **Public compatibility matters.** Agent command accepts a character claim; `KeplerReach.characters` exposes the current operations; initialization performs username auto-claim. These contracts must remain stable during any extraction.
+
+### Boundary decision
+
+A standalone `CharacterService` that merely wraps the existing maps and functions would be cosmetic. A service that also owns spawning, scene visibility, player placement, camera, name-tag rendering and HUD status would be too broad and would absorb unrelated actor/runtime responsibilities.
+
+The viable future seam is a **character-ownership ledger** that owns only roster metadata, claim records, held markers, username bindings and active-character identity. The existing character API should remain the lifecycle coordinator and invoke explicit ledger operations before/after its existing side effects. The control system should query the ledger through a narrow read method rather than reading its maps directly.
+
+Before implementing that seam, preserve these contracts explicitly:
+- Claim validation order and exact error payloads (`UNKNOWN_CHARACTER`, `NOT_READY`, `ALREADY_CLAIMED`).
+- Forced-claim behavior and release of a previously active non-Explorer character.
+- Claim timestamp updates on both claim and handoff.
+- Human/agent/script controller values and the existing 20-second input-lock grace behavior.
+- NPC visibility, spawn callback order, player transform/orientation, name tag and status effects.
+- Username matching normalization and initialization timing.
+- The public `KeplerReach.characters` and `agent.command({character})` surfaces.
+
+No character-ownership code was moved in this audit. The next implementation should introduce only the ledger boundary, leave actor lifecycle effects in the current coordinator, and migrate the control system's direct map reads. Do not extract the spawn/placement routines or name-tag renderer as part of that increment.
+
