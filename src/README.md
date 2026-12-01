@@ -17,3 +17,13 @@ node build/build.mjs
 `--verify` parses the concatenated source for JavaScript syntax. `--verify-baseline` is a historical check that passes only while the fragments are byte-identical to the original v0.6.95 file; it is expected to fail after intentional refactors. The build command writes a local candidate under `dist/`; it is not a production release.
 
 See [the architecture map](../docs/MODULARIZATION_v0.6.95.md).
+
+
+## Service facades
+
+The first two dependency boundaries are thin facades over existing implementations:
+
+- `WorldService` delegates to the authoritative world registry and physics-query functions.
+- `ActionService` delegates to the existing validated action registry for registration, listing, execution and removal.
+
+These facades do not own duplicate state. Consumers are migrated incrementally; the source fragments remain one ordered shared-scope program until explicit module dependencies can be introduced safely.
