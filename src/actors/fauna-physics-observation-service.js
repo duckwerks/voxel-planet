@@ -19,7 +19,7 @@ const FaunaPhysicsObservationService = (() => {
       const forward=new THREE.Vector3(0,0,1).applyQuaternion(orientation).normalize();
       const groundDweller=creature.kind!=="mote";
       try{
-        creature.physicsObservation=evaluateActorPhysics({
+        creature.physicsObservation=ActorPhysicsService.observe({
           actor:creature.group,up:up.toArray(),forward:forward.toArray(),
           radius:creature.kind==="grazer"?0.62:(creature.kind==="hopper"?0.38:0.22),
           height:creature.kind==="grazer"?1.9:(creature.kind==="hopper"?1.15:0.55),
