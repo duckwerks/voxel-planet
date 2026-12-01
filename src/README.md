@@ -27,6 +27,7 @@ The current dependency boundaries are thin facades over existing implementations
 - `ActionService` delegates to the existing validated action registry for registration, listing, execution and removal.
 - `ControlService` delegates to the existing human/agent intent arbiter and exposes intent commands plus copied read snapshots.
 - `CameraService` exposes copied camera-state observations; camera commands and mutable state remain in their existing owners.
+- `EcologyVisualService` isolates Three.js appearance updates and visual-state reads for ecological entities; the ecology simulation and public agent API no longer reach into registry-owned render objects.
 
 These facades do not own duplicate state. Consumers are migrated incrementally; the source fragments remain one ordered shared-scope program until explicit module dependencies can be introduced safely.
 
