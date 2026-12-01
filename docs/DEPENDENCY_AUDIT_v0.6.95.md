@@ -231,7 +231,7 @@ The agent/character API now uses this boundary for control-mode reads, agent int
 
 The source order was checked: `control-system.js` appears before the agent API and public API fragments, so the facade is initialized before those consumers. The facade returns copies of mutable intent objects rather than exposing the internal objects.
 
-This increment does not move control state, alter intent normalization, change the watchdog, or change human/agent arbitration. Character ownership still reaches into control timing/lock internals (`lastAgentInputAt`, `HUMAN_LOCK_GRACE_MS`, and `humanInputLocked`); that is an explicit remaining coupling to map before moving ownership.
+This increment does not move control state, alter intent normalization, change the watchdog, or change human/agent arbitration. At this checkpoint, the character API still reaches into control timing/lock internals; the follow-on ownership-boundary migration below closes that leak without moving the timer or changing its 20-second grace period.
 
 Static reference checks confirm the migrated consumers no longer call `setAgentIntent`, `clearAgentIntent`, or `getControlMode` directly and no longer read `agentControl` / `controlFrameIntent` directly. A full bundle syntax check and CyTube runtime/gameplay test have not been run in this environment.
 
@@ -248,3 +248,17 @@ Static checks confirmed there is exactly one `CameraService` declaration, it app
 ## Next recommendation
 
 Map the lifecycle command contracts for `recenterCamera()`, `toggleCameraMode()`, surface/vehicle transitions, and ship transitions. Record all side effects before changing writers. Keep the camera and movement algorithms frozen; do not move mutable camera state yet.
+
+
+## Fifth interface increment completed — controller ownership timing
+
+The character/ownership API no longer reads or writes the control system's private watchdog bindings. `ControlService` now exposes two narrow operations:
+
+- `noteControllerActivity()` records a claim/handoff activity timestamp using the existing private timer.
+- `ownershipSnapshot(controller)` reports the controller, human-lock state, and remaining grace period using the existing 20-second constant.
+
+The two ownership transitions (claim and handoff) now notify the service, and `controlOwnerInfo()` delegates its read to the service. The API fragment contains no remaining references to `lastAgentInputAt`, `HUMAN_LOCK_GRACE_MS`, or `humanInputLocked`.
+
+No watchdog, timing, controller selection, human/agent arbitration, or input-merging logic was moved or altered. The service does not own a second timer or duplicate ownership state.
+
+Static source inspection confirms the API's private-control references are gone. The two modified source fragments have not yet received a full concatenated-bundle syntax check or live CyTube gameplay test.
