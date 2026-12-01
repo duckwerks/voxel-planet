@@ -419,7 +419,7 @@
         };
       },
       registerSupportSurface(mesh,id){return registerWalkableSurface(mesh,id);},
-      registerBody(object,profile){return registerPhysicalBody(object,profile);},
+      registerBody(object,profile){return PhysicalBodyRegistryService.register(object,profile);},
       registerGravityField(id,field){return registerGravityField(id,field);},
       gravityAt(position){const v=queryGravityField(position);return v?{field:v.id,kind:v.kind,magnitude:v.magnitude,up:{x:v.up.x,y:v.up.y,z:v.up.z}}:null;},
       astronomy:{havenDaySeconds:HAVEN_DAY_SECONDS,havenYearSeconds:HAVEN_YEAR_SECONDS,lunaOrbitSeconds:LUNA_ORBIT_SECONDS,lastStopOrbitSeconds:LAST_STOP_ORBIT_SECONDS,orbitalTimeScale:"game-scaled; local gravity fields use inverse-square falloff"},
