@@ -54,3 +54,10 @@ A failed Explorer publication returns `PUBLICATION_FAILED` with
 that world publication succeeded. Repeated release attempts remain harmless:
 a character without a claim returns `NOT_CLAIMED` without changing the active
 identity or controller intent.
+
+
+A character switch must also respect release verification. If releasing the
+currently active character reports `WORLD_REMOVAL_FAILED` or
+`PUBLICATION_FAILED` with `released: true`, the next claim is aborted and that
+release result is returned. This prevents a new active identity from being
+published on top of a stale outgoing record or missing Explorer fallback.

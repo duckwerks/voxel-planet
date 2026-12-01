@@ -170,7 +170,13 @@
     const by = String(opts.by || clientName).slice(0, 60);
     const existing = CharacterOwnershipService.getClaim(id);
     if (existing && existing.by !== by && !opts.force) return { ok: false, error: "ALREADY_CLAIMED", claimedBy: existing.by };
-    if (CharacterOwnershipService.activeId !== id && CharacterOwnershipService.activeId !== "explorer") releaseCharacter(CharacterOwnershipService.activeId, true);
+    if (CharacterOwnershipService.activeId !== id && CharacterOwnershipService.activeId !== "explorer") {
+      const release = releaseCharacter(CharacterOwnershipService.activeId, true);
+      // Do not layer a new character claim over a release whose world cleanup
+      // or Explorer fallback publication failed. The release already happened,
+      // so propagate its explicit partial-failure result to the caller.
+      if (release && release.ok === false && release.released) return release;
+    }
     if (CharacterOwnershipService.activeId !== id) CharacterWorldPublicationService.remove(CharacterOwnershipService.activeId);
     // A new claim starts with neutral agent/script input.
     ControlService.clearIntent();
