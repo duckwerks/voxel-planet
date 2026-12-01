@@ -27,6 +27,7 @@ The current dependency boundaries are thin facades over existing implementations
   Ordinary world-building, movement, actor-visual, UI, Ranch, and public-API consumers now use this facade for entity registration, lookup, queries, state updates, and removal. The registry itself remains the sole owner; legacy public API aliases and low-level diagnostics are retained intentionally.
 - `ActionService` delegates to the existing validated action registry for registration, listing, execution and removal.
 - `ControlService` delegates to the existing human/agent intent arbiter and exposes intent commands plus copied read snapshots.
+- `CharacterOwnershipService` owns the single character roster/claim/held/username ledger and active-character identity; actor spawning, player placement, NPC visibility, name-tag rendering and HUD lifecycle remain in the character API coordinator.
 - `CameraService` exposes copied camera-state observations; camera commands and mutable state remain in their existing owners.
 - `EcologyVisualService` isolates Three.js appearance updates and visual-state reads for ecological entities; the ecology simulation and public agent API no longer reach into registry-owned render objects.
 
