@@ -1,20 +1,24 @@
-# VehicleOccupancyPublicationService — v0.6.95
+# Vehicle Occupancy Publication — v0.6.95
 
-## Purpose
-Publish consistent vehicle occupancy into One World while preserving existing vehicle-specific runtime state as the source of truth.
+## Boundary
 
-## Sources of truth
-- Space RV: `playerSeatedInShip`.
-- Haven rover: `havenBuggy.userData.occupants` and its visual occupant records.
-- Passenger launch: `maritimeOnBoat`, `maritimeDriving`, and `maritimeDrivingType`.
-- Personal watercraft: existing maritime driving flags.
-- Character identity: `CharacterOwnershipService.activeId`.
-- World identity/state: `WorldService`.
+`VehicleOccupancyPublicationService` mirrors legacy vehicle occupancy into One World. It owns no occupant ledger and does not perform boarding, disembarking, movement, camera changes, or controller arbitration.
 
-The service keeps no Map, Set, occupant object, or independent vehicle state. Each refresh derives a snapshot and publishes `occupied`, `occupantCount`, `occupants`, `operator`, and `occupancyMode` onto the existing One World vehicle entity.
+## Rover identity normalization
 
-## Transition hooks
-Snapshots refresh on ship boarding/disembarking, rover entry/exit, maritime boarding/helm entry/exit, maritime disembarking, character-forced return to on-foot state, and return-home reset.
+The rover's legacy seat map uses the internal marker `local-driver` for the local player. That marker is not a character identity. During publication it is normalized to the active `CharacterOwnershipService` identity and includes the current controller and claim owner, matching the Space RV and maritime vehicle publication contract. The original marker is retained as `vehicleOccupantId` for diagnostics.
+
+Other rover occupants retain their existing IDs, types, labels, and slot-derived roles.
+
+## Authorities retained
+
+- `havenBuggy.userData.occupants`: authoritative rover occupant ledger.
+- `buggyMode`: authoritative local rover driving state.
+- `playerSeatedInShip`: Space RV seated state.
+- `maritimeOnBoat`, `maritimeDriving`, and `maritimeDrivingType`: maritime boarding and helm state.
+- `CharacterOwnershipService`: character identity and claim/controller authority.
+- `WorldService`: published vehicle entity state.
 
 ## Compatibility
-No vehicle controls, movement, seat visuals, capacity checks, camera transitions, or existing occupant storage are replaced. This is a publication adapter only. Full bundle and CyTube runtime validation remain required.
+
+No boarding thresholds, transition order, action names, vehicle movement, camera behavior, or public API shape are changed. The published rover driver now uses the active character ID and carries the same `controller` and `claimedBy` fields as other vehicle operators.

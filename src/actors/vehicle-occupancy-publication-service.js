@@ -11,7 +11,13 @@ const VehicleOccupancyPublicationService = Object.freeze({
       return WorldService.setEntityState(id,{occupied:list.length>0,occupantCount:list.length,occupants:list.map(o=>({...o})),operator:operator&&operator.id||null,controller:operator&&operator.controller||null,claimedBy:operator&&operator.claimedBy||null,occupancyMode:mode||"unoccupied"});
     };
     const roverEntries=havenBuggy&&havenBuggy.userData&&havenBuggy.userData.occupants instanceof Map
-      ?Array.from(havenBuggy.userData.occupants.values()).map(o=>({id:String(o.id),type:String(o.type||"unknown"),label:String(o.label||o.id),role:o.slot==="driver"?"driver":o.slot==="passenger"?"passenger":o.slot||"cargo"})):[];
+      ?Array.from(havenBuggy.userData.occupants.values()).map(o=>{
+        const id=String(o.id),role=o.slot==="driver"?"driver":o.slot==="passenger"?"passenger":o.slot||"cargo";
+        // The local rover seat marker is an implementation ID, not a character identity.
+        // Publish the active character/claim just as the other vehicle paths do.
+        if(id==="local-driver")return {...player(role),label:String(o.label||"You"),vehicleOccupantId:id};
+        return {id,type:String(o.type||"unknown"),label:String(o.label||o.id),role};
+      }):[];
     if(buggyMode&&!roverEntries.some(o=>o.role==="driver"))roverEntries.push(player("driver"));
     const shipOccupants=playerSeatedInShip?[player("pilot")]:[];
     const boatOccupants=maritimeDriving&&maritimeDrivingType==="boat"?[player("driver")]:maritimeOnBoat?[player("passenger")]:[];
