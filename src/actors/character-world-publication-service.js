@@ -1,14 +1,26 @@
 // Publishes the currently embodied roster identity into One World.
 // CharacterOwnershipService remains the claim/roster authority; playerAvatar
 // remains the physical actor. This adapter owns no character or actor registry.
-const CharacterWorldPublicationService = Object.freeze({
+const CharacterWorldPublicationService = (() => {
+  // Keep one stable adapter object per character ID. The world registry
+  // rejects a different object claiming an occupied ID, even when the
+  // character identity itself has not changed.
+  const identityObjects = new Map();
+
+  return Object.freeze({
   publish(spec) {
     if (!spec || !spec.id || !spec.actor || !spec.actor.isObject3D) return null;
     const id = String(spec.id);
-    const identity = { id: "character:" + id, name: String(spec.name || id), characterId: id };
+    const worldId = "character:" + id;
+    let identity = identityObjects.get(worldId);
+    if (!identity) {
+      identity = { id: worldId, name: String(spec.name || id), characterId: id };
+      identityObjects.set(worldId, identity);
+    }
+    identity.name = String(spec.name || id);
     const roleTag = String(spec.role || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     return WorldService.registerEntity(identity, {
-      id: "character:" + id,
+      id: worldId,
       kind: "character",
       name: String(spec.name || id),
       representation: "spatial-identity",
@@ -22,6 +34,10 @@ const CharacterWorldPublicationService = Object.freeze({
     });
   },
   remove(id) {
-    return WorldService.removeEntity("character:" + String(id || ""));
+    const worldId = "character:" + String(id || "");
+    const removed = WorldService.removeEntity(worldId);
+    if (!WorldService.getEntity(worldId)) identityObjects.delete(worldId);
+    return removed;
   }
-});
+  });
+})();
