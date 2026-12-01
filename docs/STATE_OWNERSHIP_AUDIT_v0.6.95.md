@@ -98,9 +98,11 @@ The transition and frame-order contracts are now documented in [LOCOMOTION_TRANS
 
 A first consumer migration is complete: agent world diagnostics now obtain schema/revision/entity-count through the primitive-only `WorldService.summary()` method instead of reading `WORLD_SCHEMA_VERSION`, `worldRevision`, and `worldEntities.size` directly. The facade owns no data and returns a fresh summary object.
 
-Two direct `worldEntities` accesses remain in the character/ecology API (the ecology visual-state writer and visual-state observation at `src/agents/character-and-ecology-api.js:533,672`). Both require reaching the underlying Three.js object/userData. Do not paper over this with a generic raw-object getter on WorldService; keep the render-specific coupling explicit until an actual visual-state adapter can own it.
+The two render-specific registry accesses have now been isolated in `src/actors/ecology-visual-adapter.js`, exposed through the narrow `EcologyVisualService` interface. The adapter owns only the visual side effects and the visual-state observation; it does not own entity identity, simulation state, or lifecycle. The ecology API now calls `EcologyVisualService.apply()` for flora/fauna appearance updates and `EcologyVisualService.getState()` for reported visual state. The latter returns a shallow copy so callers do not receive the mutable `userData` object.
 
-Next, inspect whether there is a meaningful, narrow render/ecology adapter boundary for those two accesses. If that would force ecology-specific concerns into WorldService, leave the accesses as documented debt and continue with another consumer migration that can use immutable snapshots. Do not move locomotion state or alter movement algorithms.
+Static source checks confirm that the character/ecology API no longer references `worldEntities` directly, that the old local visual mutator was removed, and that the adapter is ordered before its consumer in the 31-fragment manifest. This is a genuine render-adapter boundary, not a new world registry or duplicate simulation.
+
+Next, inspect other consumer modules for direct reads of registry internals or Three.js object fields that can be migrated to existing snapshot/query interfaces. Avoid broadening `WorldService` with raw-object accessors. Do not move locomotion state or alter movement algorithms.
 
 ## Validation status
 
