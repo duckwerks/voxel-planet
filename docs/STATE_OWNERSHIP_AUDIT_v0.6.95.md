@@ -96,7 +96,11 @@ The safe next seam is narrower: keep the existing `WorldService` as the authorit
 
 The transition and frame-order contracts are now documented in [LOCOMOTION_TRANSITION_CONTRACTS_v0.6.95.md](LOCOMOTION_TRANSITION_CONTRACTS_v0.6.95.md). The audit covers spacecraft boarding/disembarking, Kinetic Field takeoff/landing, walking/jumping/support, gravity-frame carry, maritime vehicles, buggy transitions, and the authoritative animation-loop order. The conclusion remains to avoid a new locomotion facade: state writes are distributed across lifecycle owners and shared world/physics code, and frame ordering is part of the contract.
 
-Next, identify a small consumer-facing dependency that can be migrated without moving mutable locomotion state. Recheck the agent/character API and WorldService seams for remaining raw reads of actor transforms or physics state, then choose one concrete call site for migration. Do not move state or alter movement algorithms.
+A first consumer migration is complete: agent world diagnostics now obtain schema/revision/entity-count through the primitive-only `WorldService.summary()` method instead of reading `WORLD_SCHEMA_VERSION`, `worldRevision`, and `worldEntities.size` directly. The facade owns no data and returns a fresh summary object.
+
+Two direct `worldEntities` accesses remain in the character/ecology API (the ecology visual-state writer and visual-state observation at `src/agents/character-and-ecology-api.js:533,672`). Both require reaching the underlying Three.js object/userData. Do not paper over this with a generic raw-object getter on WorldService; keep the render-specific coupling explicit until an actual visual-state adapter can own it.
+
+Next, inspect whether there is a meaningful, narrow render/ecology adapter boundary for those two accesses. If that would force ecology-specific concerns into WorldService, leave the accesses as documented debt and continue with another consumer migration that can use immutable snapshots. Do not move locomotion state or alter movement algorithms.
 
 ## Validation status
 
