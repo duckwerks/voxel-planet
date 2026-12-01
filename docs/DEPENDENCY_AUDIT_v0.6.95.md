@@ -191,8 +191,20 @@ When a subsystem no longer relies on accidental outer-scope bindings, convert it
 6. CyTube smoke test is performed for the affected interaction.
 7. Relevant gameplay acceptance tests pass before release.
 
-## Current recommendation
+## First interface increment completed
 
-The first actual interface should be **WorldService**, because the world registry is already the natural authoritative source and is used by spatial queries, physical interactions, actors, navigation and agent observations. Begin with a thin facade that delegates to the existing functions. Do not move the registry implementation or alter its data model yet.
+A thin `WorldService` facade has now been added at the end of `src/core/world-registry.js`. It delegates to the existing authoritative functions and owns no duplicate state. Its initial surface covers entity registration/lookup/list/query/update/removal, spatial queries, physical interaction discovery, actor physics evaluation, snapshots, gravity fields, physical bodies and spherical boundaries.
 
-After that, create the shared-state inventory and decide which existing declarations belong to World, Player/Movement, Vehicles, UI, Ecology, or Ranch domains.
+The agent/character API consumer in `src/agents/character-and-ecology-api.js` has been migrated to use the facade for:
+- gravity-field queries;
+- physical-interaction and actor-physics observations;
+- entity lookup and listing;
+- entity-state updates.
+
+This is the first consumer migration. It does **not** move the registry implementation, alter the world data model, or change physics behavior. A remaining direct read of the internal world entity map for an ecology visual-state detail is intentionally left visible as technical debt; the facade should not expose raw Three.js objects merely to eliminate every direct read.
+
+The two changed source fragments pass independent JavaScript syntax parsing. A full concatenated-bundle build and CyTube runtime test have not yet been run in this environment.
+
+## Next recommendation
+
+Continue the shared-state inventory before moving mutable state. The next safe boundary to assess is `ActionService`: the action registry already centralizes validation and execution, and UI consumers can be migrated to it without moving game state. After that, assess `ControlService` for input-intent writes. Leave movement, camera, terrain generation and physics algorithms untouched until those contracts are stable.
