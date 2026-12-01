@@ -39,6 +39,16 @@
     }
   }
 
+  // Stable action boundary. This facade delegates to the existing registry;
+  // it owns no parallel action state and preserves validation/execution semantics.
+  const ActionService = Object.freeze({
+    register: defineAction,
+    list: listActions,
+    execute: runAction,
+    has(name) { return actionRegistry.has(String(name)); },
+    unregister(name) { return actionRegistry.delete(String(name)); }
+  });
+
   function buyAnywhere(name) {
     const lists = [ranchShop, moonRxShop, sanchosShop];
     for (const list of lists) {
