@@ -25,14 +25,14 @@
       for (const name of Object.keys(spec.actions)) {
         const action = spec.actions[name];
         const full = record.id + "." + name;
-        defineAction(full, { ...action, source: record.id });
+        ActionService.register(full, { ...action, source: record.id });
         record.actionNames.push(full);
       }
     }
     return {
       id: record.id,
       unregister() {
-        for (const n of record.actionNames) actionRegistry.delete(n);
+        for (const n of record.actionNames) ActionService.unregister(n);
         controllables.delete(record.id);
       }
     };
