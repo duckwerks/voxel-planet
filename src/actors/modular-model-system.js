@@ -143,38 +143,63 @@
     return wrapper;
   }
 
+  function disposeModularModelObject(object) {
+    if (!object) return;
+    if (object.parent && typeof object.parent.remove === "function") object.parent.remove(object);
+    if (typeof object.traverse === "function") {
+      object.traverse(node => {
+        if (node.geometry && typeof node.geometry.dispose === "function") node.geometry.dispose();
+        if (node.material) {
+          const materials = Array.isArray(node.material) ? node.material : [node.material];
+          materials.forEach(material => {
+            if (material && typeof material.dispose === "function") material.dispose();
+          });
+        }
+      });
+    }
+    modularModels.instances.delete(object);
+  }
+
   async function loadModularModel(id, options = {}) {
     const specification = modularModels.registry.get(String(id));
     if (!specification) throw new Error("Unknown modular model: " + id);
     if (destroyed || !THREE) throw new Error("Kepler Reach is not ready.");
 
+    let loadedScene = null;
+    let loadedObject = null;
     try {
       const loader = await getGLTFLoader();
       const gltf = await loader.loadAsync(specification.url);
+      loadedScene = gltf && gltf.scene;
       if (destroyed) throw new Error("Kepler Reach was closed during model loading.");
       if (!gltf || !gltf.scene) throw new Error("GLB/glTF file contains no scene.");
-      const object = normalizeModularModel(gltf.scene, specification);
-      object.userData.animations = Array.isArray(gltf.animations) ? gltf.animations : [];
-      if (options.parent && typeof options.parent.add === "function") {
-        options.parent.add(object);
-      }
+      loadedObject = normalizeModularModel(gltf.scene, specification);
+      loadedObject.userData.animations = Array.isArray(gltf.animations) ? gltf.animations : [];
+      if (options.parent && typeof options.parent.add === "function") options.parent.add(loadedObject);
       return {
         id: specification.id,
-        object,
-        animations: object.userData.animations.slice(),
+        object: loadedObject,
+        animations: loadedObject.userData.animations.slice(),
         source: "gltf",
         fallback: false
       };
     } catch (error) {
+      // Roll back any normalized object whose attachment failed. If
+      // normalization itself failed, release the unwrapped GLTF scene.
+      if (loadedObject) disposeModularModelObject(loadedObject);
+      else if (loadedScene) disposeModularModelObject(loadedScene);
+      loadedObject = null;
       console.warn("[Kepler Reach] Modular model load failed:", id, error);
+
       let fallback = null;
-      if (typeof options.fallbackFactory === "function") {
+      if (!destroyed && typeof options.fallbackFactory === "function") {
         try {
           fallback = options.fallbackFactory(THREE);
-          if (fallback && options.parent && typeof options.parent.add === "function") {
-            options.parent.add(fallback);
-          }
+          if (fallback && options.parent && typeof options.parent.add === "function") options.parent.add(fallback);
+          if (fallback) modularModels.instances.add(fallback);
         } catch (fallbackError) {
+          if (fallback) disposeModularModelObject(fallback);
+          fallback = null;
           console.error("[Kepler Reach] Procedural model fallback failed:", fallbackError);
         }
       }
