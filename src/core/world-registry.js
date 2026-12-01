@@ -177,11 +177,14 @@
     const boundaries=all.filter(e=>e.kind==="world-boundary"||e.tags.includes("boundary"));
     const terrain=all.filter(e=>e.kind==="terrain"||e.tags.includes("terrain"));
     const structures=all.filter(e=>e.kind==="structure"||e.tags.includes("structure"));
-    return {center,radius,revision:worldRevision,entities:all.slice(0,limit),solids:solids.slice(0,limit),supports:supports.slice(0,limit),terrain:terrain.slice(0,limit),structures:structures.slice(0,limit),gravityFields:gravity.slice(0,limit),boundaries:boundaries.slice(0,limit),nearestSolid:solids[0]||null,nearestSupport:supports[0]||null};
+    // Characters, NPCs, fauna and vehicles share actor discovery without
+    // replacing their more specific physical-interaction categories.
+    const actors=all.filter(e=>e.tags.includes("actor")||e.tags.includes("living-actor")||["character","npc","fauna"].includes(e.kind));
+    return {center,radius,revision:worldRevision,entities:all.slice(0,limit),solids:solids.slice(0,limit),supports:supports.slice(0,limit),terrain:terrain.slice(0,limit),structures:structures.slice(0,limit),actors:actors.slice(0,limit),gravityFields:gravity.slice(0,limit),boundaries:boundaries.slice(0,limit),nearestSolid:solids[0]||null,nearestSupport:supports[0]||null};
   }
   function discoverPhysicalInteractions(options={}) {
     const result=queryPhysicalInteractions(options);
-    return {revision:result.revision,nearby:result.entities,solids:result.solids,supports:result.supports,terrain:result.terrain,structures:result.structures,gravityFields:result.gravityFields,boundaries:result.boundaries,nearestSolid:result.nearestSolid,nearestSupport:result.nearestSupport};
+    return {revision:result.revision,nearby:result.entities,solids:result.solids,supports:result.supports,terrain:result.terrain,structures:result.structures,actors:result.actors,gravityFields:result.gravityFields,boundaries:result.boundaries,nearestSolid:result.nearestSolid,nearestSupport:result.nearestSupport};
   }
   function evaluateActorPhysics(options={}) {
     if(!THREE)throw new Error("Three.js physics services are not ready.");
@@ -246,7 +249,7 @@
       position,up:gravityUp.toArray(),forward:forwardVector.toArray(),
       gravity:gravity?{fieldId:gravity.id,kind:gravity.kind,magnitudeMS2:gravity.magnitude,vectorMS2:gravityVector.toArray(),altitudeM:gravity.altitude}:null,
       support:support?{grounded:!!support.grounded,supportId:support.supportId||null,position:support.position.toArray(),normal:(support.terrainNormal||support.up||gravityUp).toArray(),slopeDegrees:Number(support.slopeDegrees)||0,terrain:support.terrain||null,terrainSample:support.terrainSample||null}:null,
-      obstacle,boundaries:boundaryContacts,nearby:{revision:nearby.revision,solids:nearby.solids,supports:nearby.supports,terrain:nearby.terrain,structures:nearby.structures,terrainSamples:support&&support.terrainSample?[support.terrainSample]:[],gravityFields:nearby.gravityFields,boundaries:nearby.boundaries},
+      obstacle,boundaries:boundaryContacts,nearby:{revision:nearby.revision,solids:nearby.solids,supports:nearby.supports,terrain:nearby.terrain,structures:nearby.structures,actors:nearby.actors,terrainSamples:support&&support.terrainSample?[support.terrainSample]:[],gravityFields:nearby.gravityFields,boundaries:nearby.boundaries},
       probe:{radiusM:radius,heightM:height,lookAheadM:lookAhead}
     };
   }
