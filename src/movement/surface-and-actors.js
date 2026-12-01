@@ -58,7 +58,7 @@
     mesh.userData = mesh.userData || {};
     mesh.userData.krWalkableSurface = String(id || mesh.name || ("support-" + walkableSurfaces.length));
     if (!walkableSurfaces.includes(mesh)) walkableSurfaces.push(mesh);
-    registerWorldEntity(mesh,{id:"support:"+mesh.userData.krWalkableSurface,kind:"support-surface",tags:["support","walkable"],persistence:"session"});
+    WorldService.registerEntity(mesh,{id:"support:"+mesh.userData.krWalkableSurface,kind:"support-surface",tags:["support","walkable"],persistence:"session"});
     return mesh.userData.krWalkableSurface;
   }
   function sampleFootSupport(worldPosition, up, options) {
