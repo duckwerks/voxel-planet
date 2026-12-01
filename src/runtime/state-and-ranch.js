@@ -61,6 +61,9 @@
   const avatarWalkParts = { arms: [], legs: [], torso: null };
   let avatarIsWalking = false;
   let georgeExplorer = null; // { root, mixer, clips, proceduralHidden: [] }
+  let georgeLoadPromise = null;
+  let georgeLoadCandidate = null;
+  let explorerSelectionGeneration = 0;
   let trashCanExplorer = null;
   let trashCanLoadPromise = null;
   let activeExplorerCharacter = "original";

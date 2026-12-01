@@ -342,7 +342,7 @@
     });
   }
 
-  async function loadGeorgeExplorer() {
+  async function loadGeorgeExplorerInternal() {
     if (!THREE || !playerAvatar || georgeExplorer) return;
     let loader;
     try {
@@ -371,7 +371,12 @@
       return;
     }
 
+    if (destroyed || !playerAvatar) {
+      disposeModularModelObject(gltf.scene);
+      return null;
+    }
     const root = gltf.scene;
+    georgeLoadCandidate = root;
     root.name = "KR_GEORGE_ROOT";
     root.traverse(o => {
       if (o.isMesh) {
@@ -542,14 +547,32 @@
       ready: true
     };
     playerAvatar.userData.george = georgeExplorer;
+    georgeLoadCandidate = null;
     const boneCount = Object.values(bones).filter(Boolean).length;
     setStatus("GEORGE-2077 ONLINE // SCALE OK" + (boneCount ? (" // " + boneCount + " BONES") : " // PROCEDURAL WALK"));
+  }
+
+  function loadGeorgeExplorer() {
+    if (georgeExplorer && georgeExplorer.ready) return Promise.resolve(georgeExplorer);
+    if (!THREE || !playerAvatar || destroyed) return Promise.resolve(null);
+    if (georgeLoadPromise) return georgeLoadPromise;
+    georgeLoadPromise = loadGeorgeExplorerInternal()
+      .then(() => georgeExplorer && georgeExplorer.ready ? georgeExplorer : null)
+      .catch(error => {
+        if (georgeLoadCandidate) disposeModularModelObject(georgeLoadCandidate);
+        georgeLoadCandidate = null;
+        console.warn("[Kepler Reach] George model load failed; keeping current explorer", error);
+        return null;
+      })
+      .finally(() => { georgeLoadPromise = null; });
+    return georgeLoadPromise;
   }
 
   async function loadTrashCanExplorer(){
     if(!THREE||!playerAvatar)return null;
     if(trashCanExplorer&&trashCanExplorer.ready)return trashCanExplorer;
     if(trashCanLoadPromise)return trashCanLoadPromise;
+    let candidateModel = null;
     trashCanLoadPromise=(async()=>{
       let loader;
       try{loader=await getGLTFLoader();}
@@ -564,7 +587,12 @@
         catch(err){lastErr=err;console.warn("[Kepler Reach] Trash-Can Robot URL failed",url,err);}
       }
       if(!gltf||!gltf.scene){console.warn("[Kepler Reach] Trash-Can Robot GLB unavailable; keeping current explorer",lastErr);setStatus("TRASH-CAN ROBOT UNAVAILABLE // CURRENT EXPLORER KEPT");return null;}
+      if (destroyed || !playerAvatar) {
+        disposeModularModelObject(gltf.scene);
+        return null;
+      }
       const model=gltf.scene;
+      candidateModel = model;
       model.name="KR_TRASH_CAN_ROBOT_ROOT";
       model.traverse(o=>{
         if(!o.isMesh)return;
@@ -591,6 +619,7 @@
       playerAvatar.add(model);
       model.visible=activeExplorerCharacter==="trash-can";
       trashCanExplorer={root:model,mixer:null,clips:gltf.animations||[],ready:true,baseY:model.position.y,baseRotationY:model.rotation.y,componentGroups:[]};
+      candidateModel = null;
       // Retain the GLB's independent rigid groups for later joint-level animation.
       model.traverse(o=>{if(o.isGroup&&/^(Point|Point\.001|Point\.002|Cylinder|Cylinder\.001|Cylinder\.002|Cylinder\.003|Cylinder\.004|Cube)$/.test(o.name||""))trashCanExplorer.componentGroups.push(o);});
       model.visible=activeExplorerCharacter==="trash-can";
@@ -598,7 +627,7 @@
       refreshExplorerSelectorUI();
       setStatus("TRASH-CAN ROBOT ONLINE // SHARED EXPLORER CONTROLS");
       return trashCanExplorer;
-    })().catch(err=>{console.error("[Kepler Reach] Trash-Can Robot load failed",err);setStatus("TRASH-CAN ROBOT LOAD ERROR // CURRENT EXPLORER KEPT",true);return null;}).finally(()=>{trashCanLoadPromise=null;});
+    })().catch(err=>{if(candidateModel)disposeModularModelObject(candidateModel);console.error("[Kepler Reach] Trash-Can Robot load failed",err);setStatus("TRASH-CAN ROBOT LOAD ERROR // CURRENT EXPLORER KEPT",true);return null;}).finally(()=>{trashCanLoadPromise=null;});
     return trashCanLoadPromise;
   }
 
@@ -607,12 +636,22 @@
     if(!gun||!model||!playerAvatar)return;
     model.updateWorldMatrix(true,true);
     const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
-    // Front-right hand region in world space; normalize against this model's
-    // dimensions, then convert to the avatar's local coordinates.
+    // Use a model-relative hand region as fallback. A named right-hand bone
+    // becomes the attachment frame when the imported rig exposes one.
     const point=new THREE.Vector3(bounds.min.x+size.x*0.77,bounds.min.y+size.y*0.62,bounds.min.z+size.z*0.16);
+    let hand=null;
+    model.traverse(object=>{
+      if(hand||(!object.isBone&&object.type!=="Bone"))return;
+      const name=String(object.name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+      if(name.includes("righthand")||name.includes("handright")||name==="handr"||name==="rhand")hand=object;
+    });
     if(gun.parent!==playerAvatar)playerAvatar.attach(gun);
     gun.position.copy(playerAvatar.worldToLocal(point));
     gun.rotation.set(0,0,0);gun.scale.set(1,1,1);gun.visible=true;gun.updateMatrixWorld(true);
+    // Non-rigged models use their visual root, so whole-body animation carries
+    // the equipment instead of leaving it behind on the player root.
+    (hand||model).attach(gun);
+    gun.visible=true;
   }
 
   function restoreProceduralExplorerGun(){
@@ -626,10 +665,12 @@
   }
 
   async function selectExplorerCharacter(characterId){
+    const selectionGeneration=++explorerSelectionGeneration;
     const requested=characterId==="trash-can"?"trash-can":characterId==="george"?"george":"original";
     if(requested==="trash-can"&&!trashCanExplorer){
       refreshExplorerSelectorUI();setStatus("LOADING TRASH-CAN ROBOT // KEEPING CURRENT CONTROLS");
       const loaded=await loadTrashCanExplorer();
+      if(selectionGeneration!==explorerSelectionGeneration)return false;
       if(!loaded){
         activeExplorerCharacter="original";restoreProceduralExplorerGun();refreshExplorerSelectorUI();
         if(georgeExplorer&&georgeExplorer.root)georgeExplorer.root.visible=false;
@@ -638,8 +679,15 @@
       }
     }
     if(requested==="george"&&!georgeExplorer){
-      try{await loadGeorgeExplorer();}catch(err){console.warn("[Kepler Reach] George selection load failed",err);}
+      const loaded=await loadGeorgeExplorer();
+      if(selectionGeneration!==explorerSelectionGeneration)return false;
+      if(!loaded){
+        refreshExplorerSelectorUI();
+        setStatus("GEORGE UNAVAILABLE // CURRENT EXPLORER KEPT",true);
+        return false;
+      }
     }
+    if(requested==="george"&&(!georgeExplorer||!georgeExplorer.ready))return false;
     activeExplorerCharacter=requested;
     if(georgeExplorer&&georgeExplorer.root)georgeExplorer.root.visible=requested==="george";
     if(trashCanExplorer&&trashCanExplorer.root)trashCanExplorer.root.visible=requested==="trash-can";
