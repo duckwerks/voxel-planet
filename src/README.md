@@ -25,5 +25,6 @@ The first two dependency boundaries are thin facades over existing implementatio
 
 - `WorldService` delegates to the authoritative world registry and physics-query functions.
 - `ActionService` delegates to the existing validated action registry for registration, listing, execution and removal.
+- `ControlService` delegates to the existing human/agent intent arbiter and exposes intent commands plus copied read snapshots.
 
 These facades do not own duplicate state. Consumers are migrated incrementally; the source fragments remain one ordered shared-scope program until explicit module dependencies can be introduced safely.
