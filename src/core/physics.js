@@ -401,7 +401,6 @@
   }
 
   const ambientFauna = [];
-  let faunaOffspringSequence = 0;
   let faunaPhysicsProbeTime = 0;
   let faunaPhysicsProbeCount = 0;
   const saloonDancers = [];
