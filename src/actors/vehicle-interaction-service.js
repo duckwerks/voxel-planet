@@ -20,7 +20,14 @@ const VehicleInteractionService = Object.freeze({
     ];
     return specs.filter(s=>s.object).map(s=>{
       let distanceM=null;
-      try{distanceM=frame.pos.distanceTo(s.object.getWorldPosition(new THREE.Vector3()));}catch(_){}
+      try{
+        distanceM=frame.pos.distanceTo(s.object.getWorldPosition(new THREE.Vector3()));
+        // Space RV boarding also accepts the landing beacon, matching boardShip().
+        if(s.id==="space-rv"&&landingMarker){
+          const padDistance=frame.pos.distanceTo(landingMarker.getWorldPosition(new THREE.Vector3()));
+          distanceM=Math.min(distanceM,padDistance);
+        }
+      }catch(_){}
       const occupied=WorldService.getEntity(s.id);
       const state=occupied&&occupied.state?occupied.state:{};
       const boardInRange=distanceM!==null&&distanceM<=s.boardRange;
