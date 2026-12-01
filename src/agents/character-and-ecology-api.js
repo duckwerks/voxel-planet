@@ -111,6 +111,9 @@
     const body = c && c.getBody ? c.getBody() : null;
     if (body) body.visible = true;
     if (CharacterOwnershipService.activeId === id) { CharacterOwnershipService.setActiveId("explorer"); setPlayerNameTag(null); }
+    // Claim and active-character changes affect the published vehicle operator.
+    // Refresh after the identity transition so One World cannot retain the released claim.
+    VehicleOccupancyPublicationService.refresh();
     CharacterWorldPublicationService.remove(id);
     if (CharacterOwnershipService.activeId === "explorer") publishActiveCharacterWorldIdentity();
     if (!silent) setStatus("CHARACTER RELEASED // " + (c ? c.name.toUpperCase() : id));

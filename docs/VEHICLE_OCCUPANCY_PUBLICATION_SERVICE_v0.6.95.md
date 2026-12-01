@@ -22,3 +22,7 @@ Other rover occupants retain their existing IDs, types, labels, and slot-derived
 ## Compatibility
 
 No boarding thresholds, transition order, action names, vehicle movement, camera behavior, or public API shape are changed. The published rover driver now uses the active character ID and carries the same `controller` and `claimedBy` fields as other vehicle operators.
+
+## Character release lifecycle
+
+`releaseCharacter(id)` now refreshes vehicle occupancy after deleting the character claim and, when releasing the active character, switching the active identity back to the Explorer. This updates the published occupant/controller/claim fields immediately while preserving the legacy vehicle occupancy flags as the source of truth. It does not force an exit or alter the vehicle's physical state.
