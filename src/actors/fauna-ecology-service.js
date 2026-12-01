@@ -119,6 +119,7 @@ const FaunaEcologyService = (() => {
       ecologyNeeds:{hunger:0.28,energy:0.82,health:1,reproductiveReadiness:0,condition:"healthy",ageHours:0,juvenile:true,matingCooldownHours:0,pregnancy:null}
     };
     ambientFauna.push(child);
+    FaunaWorldPublicationService.publish(child);
     return child;
   }
 
@@ -200,6 +201,7 @@ const FaunaEcologyService = (() => {
     for(const creature of regionAnimals) {
       const needs=creature.ecologyNeeds;
       if(needs.health>0.045)continue;
+      FaunaWorldPublicationService.remove(creature);
       if(creature.group&&creature.group.parent)creature.group.parent.remove(creature.group);
       const index=ambientFauna.indexOf(creature);
       if(index>=0)ambientFauna.splice(index,1);
@@ -247,6 +249,7 @@ const FaunaEcologyService = (() => {
         const roll=((predator.id.length*17+target.id.length*31+Math.floor((predator.ecologyNeeds.ageHours||0)+elapsedHours)*13)%100)/100;
         predator.huntingCooldownHours=12;
         if(roll>=escapeThreshold) {
+          FaunaWorldPublicationService.remove(target);
           if(target.group&&target.group.parent)target.group.parent.remove(target.group);
           const index=ambientFauna.indexOf(target);if(index>=0)ambientFauna.splice(index,1);
           prey.splice(prey.indexOf(target),1);
@@ -270,6 +273,7 @@ const FaunaEcologyService = (() => {
     for(const predator of predators) {
       const needs=predator.ecologyNeeds;
       if(needs.health>0.045)continue;
+      FaunaWorldPublicationService.remove(predator);
       if(predator.group&&predator.group.parent)predator.group.parent.remove(predator.group);
       const index=ambientFauna.indexOf(predator);if(index>=0)ambientFauna.splice(index,1);
       deaths.push({id:predator.id,species:"stalker",regionId,cause:"starvation_or_illness"});

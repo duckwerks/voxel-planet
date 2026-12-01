@@ -229,14 +229,14 @@
       const id=habitatId+":fauna:"+animal.kind+"-"+String(index+1).padStart(3,"0");
       animal.group.name=id;
       animal.group.userData.krEcologyResident={id,category:"fauna",species:animal.kind,habitatId};
-      WorldService.registerEntity(animal.group,{id,kind:"ecological-resident",name:"Solar Commons "+animal.kind, parentId:habitatId,tags:["ecology","habitat-resident","fauna",animal.kind],persistence:"world",material:"living-organism",metadata:{category:"fauna",species:animal.kind,habitatId},state:{alive:true,behavior:"ambient"}});
+      WorldService.registerEntity(animal.group,{id,kind:"ecological-resident",name:"Solar Commons "+animal.kind, parentId:habitatId,tags:["ecology","habitat-resident","actor","living-actor","fauna",animal.kind],persistence:"world",material:"living-organism",metadata:{category:"fauna",species:animal.kind,habitatId},state:{alive:true,behavior:"ambient"}});
       residentRecords.push({id,category:"fauna",species:animal.kind,object:animal.group});
     });
     npcs.forEach((npc,index)=>{
       const id=habitatId+":staff:"+npc.name.toLowerCase();
       npc.group.name=id;
       npc.group.userData.krEcologyResident={id,category:"staff",role:npc.dialogueLines&&npc.dialogueLines[0]||"habitat staff",habitatId};
-      WorldService.registerEntity(npc.group,{id,kind:"ecological-resident",name:"Solar Commons "+npc.name,parentId:habitatId,tags:["ecology","habitat-resident","staff","npc"],persistence:"world",material:"living-person",metadata:{category:"staff",role:npc.name,habitatId},state:{alive:true,interactive:true}});
+      WorldService.registerEntity(npc.group,{id,kind:"ecological-resident",name:"Solar Commons "+npc.name,parentId:habitatId,tags:["ecology","habitat-resident","actor","living-actor","staff","npc"],persistence:"world",material:"living-person",metadata:{category:"staff",role:npc.name,habitatId},state:{alive:true,interactive:true}});
       residentRecords.push({id,category:"staff",species:npc.name,object:npc.group});
     });
     dome.userData.krEcologicalHabitat.residentIds=residentRecords.map(record=>record.id);

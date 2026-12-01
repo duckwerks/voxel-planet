@@ -141,6 +141,7 @@
     const propRandom = ecologyRandom(0x50524f50);
     const floraRandom = ecologyRandom(0x464c4f52);
     const faunaRandom = ecologyRandom(0x4641554e);
+    FaunaWorldPublicationService.clear(ambientFauna);
     ambientFauna.length = 0;
     faunaReleased = false; faunaReleaseTime = 0; habitatGateOpen = false; habitatGateLeaves.length = 0;
 
@@ -708,7 +709,7 @@
       group.quaternion.copy(frame.q);
       group.rotateY(faunaRandom() * Math.PI * 2);
       district.add(group);
-      ambientFauna.push({
+      const creature = {
         id:"haven-fauna-"+kind+"-"+ambientFauna.length,
         group,
         kind,
@@ -725,7 +726,9 @@
         state:"wandering", stateChangedAt:0,
         wings,
         legs
-      });
+      };
+      ambientFauna.push(creature);
+      FaunaWorldPublicationService.publish(creature);
     }
 
     for(let i=0;i<5;i++) createFauna("grazer",31+i*8.5+faunaRandom()*3,37+faunaRandom()*13,i);

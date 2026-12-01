@@ -5,6 +5,7 @@
     "src/00-bootstrap.js",
     "src/core/world-registry.js",
     "src/actors/physical-body-registry-service.js",
+    "src/actors/fauna-world-publication-service.js",
     "src/runtime/state-and-ranch.js",
     "src/core/physics.js",
     "src/actors/physical-actor-movement-service.js",
