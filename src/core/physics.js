@@ -401,8 +401,6 @@
   }
 
   const ambientFauna = [];
-  let faunaPhysicsProbeTime = 0;
-  let faunaPhysicsProbeCount = 0;
   const saloonDancers = [];
   // Shared Haven surface basis used by the wildlife animation loop.
   let havenEast = null, havenNorth = null, havenUp = null;
