@@ -397,7 +397,7 @@
       gravitationalConstant:PHYSICS_G,
       kineticField:{movement:"fixed-speed while thrust is held; immediate stop on release",speed:24,inertia:false,drift:false,momentumConservation:false,gravity:"queried from reusable local gravity fields"},
       jetpack:{movement:"legacy compatibility alias for Kinetic Field",speed:24,inertia:false,drift:false,momentumConservation:false},
-      get bodies(){return Array.from(physicalBodies.values()).map(b=>({id:b.id,kind:b.kind,massKg:b.massKg,densityKgM3:b.densityKgM3,structuralStrength:b.structuralStrength,material:b.material,instanceId:b.instanceId}));},
+      get bodies(){return PhysicalBodyRegistryService.list();},
       get gravityFields(){return Array.from(gravityFields.values()).map(f=>({id:f.id,shape:f.shape,priority:f.priority||0,magnitude:f.magnitude||f.surfaceGravity}));},
       get supportSurfaces(){return walkableSurfaces.map(o=>({id:o.userData.krWalkableSurface,name:o.name||"",visible:o.visible}));},
       get collisionDiagnostics(){
