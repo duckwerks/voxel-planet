@@ -24,6 +24,7 @@ See [the architecture map](../docs/MODULARIZATION_v0.6.95.md).
 The current dependency boundaries are thin facades over existing implementations:
 
 - `WorldService` delegates to the authoritative world registry and physics-query functions, including a compact primitive-only `summary()` for registry diagnostics.
+  Ordinary world-building, movement, actor-visual, UI, Ranch, and public-API consumers now use this facade for entity registration, lookup, queries, state updates, and removal. The registry itself remains the sole owner; legacy public API aliases and low-level diagnostics are retained intentionally.
 - `ActionService` delegates to the existing validated action registry for registration, listing, execution and removal.
 - `ControlService` delegates to the existing human/agent intent arbiter and exposes intent commands plus copied read snapshots.
 - `CameraService` exposes copied camera-state observations; camera commands and mutable state remain in their existing owners.
