@@ -35,6 +35,7 @@
     "src/runtime/initialize.js",
     "src/movement/camera-and-ship-collision.js",
     "src/agents/character-ownership.js",
+    "src/actors/character-world-publication-service.js",
     "src/agents/control-system.js",
     "src/agents/controllables.js",
     "src/agents/action-registry.js",

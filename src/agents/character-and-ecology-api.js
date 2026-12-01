@@ -77,6 +77,19 @@
     nameTagSprite = sprite;
   }
 
+  function publishActiveCharacterWorldIdentity() {
+    const id = CharacterOwnershipService.activeId;
+    const character = CharacterOwnershipService.get(id);
+    if (!character || !playerAvatar) return null;
+    const claim = CharacterOwnershipService.getClaim(id);
+    return CharacterWorldPublicationService.publish({
+      id, name: character.name, role: character.role,
+      actor: playerAvatar,
+      controller: claim ? claim.controller : "human",
+      claimedBy: claim ? claim.by : null
+    });
+  }
+
   function characterSummary(id) {
     id = id || CharacterOwnershipService.activeId;
     const c = CharacterOwnershipService.get(id), claim = CharacterOwnershipService.getClaim(id);
@@ -97,6 +110,8 @@
     const body = c && c.getBody ? c.getBody() : null;
     if (body) body.visible = true;
     if (CharacterOwnershipService.activeId === id) { CharacterOwnershipService.setActiveId("explorer"); setPlayerNameTag(null); }
+    CharacterWorldPublicationService.remove(id);
+    if (CharacterOwnershipService.activeId === "explorer") publishActiveCharacterWorldIdentity();
     if (!silent) setStatus("CHARACTER RELEASED // " + (c ? c.name.toUpperCase() : id));
     return { ok: true };
   }
@@ -124,6 +139,7 @@
       setPlayerNameTag(c.name.toUpperCase() + (c.role ? " // " + c.role.toUpperCase() : ""));
       setStatus("NOW PLAYING " + c.name.toUpperCase() + " // " + controller.toUpperCase() + " (" + by + ")");
     }
+    publishActiveCharacterWorldIdentity();
     return { ok: true, character: characterSummary(id) };
   }
 
@@ -137,6 +153,7 @@
     CharacterOwnershipService.setClaim(id, { by, controller, since: Date.now() });
     ControlService.noteControllerActivity();
     if (controller === "human") ControlService.clearIntent();
+    publishActiveCharacterWorldIdentity();
     setStatus("CONTROL // " + characterSummary(id).name.toUpperCase() + " -> " + controller.toUpperCase() + " (" + by + ")");
     return { ok: true, character: characterSummary(id), control: controlOwnerInfo() };
   }
