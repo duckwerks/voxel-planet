@@ -770,7 +770,7 @@
   function disembark() {
     if (landingState !== "landed" || onFoot || !playerAvatar || !ship) return;
     if(activeLandingBody==="port"&&havenPortRoot){
-      stationInteriorMode=true;stationWalkRoot=havenPortRoot;activeSurfaceBody="haven";maritimeOnBoat=false;maritimeDriving=false;VehicleOccupancyPublicationService.refresh();
+      stationInteriorMode=true;stationWalkRoot=havenPortRoot;activeSurfaceBody="haven";maritimeOnBoat=false;maritimeDriving=false;
       if(playerAvatar.parent!==scene)scene.attach(playerAvatar);playerSeatedInShip=false;VehicleOccupancyPublicationService.refresh();playerAvatar.position.copy(havenPortRoot.localToWorld(new THREE.Vector3(0,3.15,17)));
       const q=havenPortRoot.getWorldQuaternion(new THREE.Quaternion());playerUp.set(0,1,0).applyQuaternion(q).normalize();playerHeading.set(0,0,-1).applyQuaternion(q).normalize();playerFlightForward.copy(playerHeading);
       playerGrounded=true;playerVerticalSpeed=0;playerAirHeight=0;recenterCamera();cameraMode="third";if(cameraButton)cameraButton.style.display="none";

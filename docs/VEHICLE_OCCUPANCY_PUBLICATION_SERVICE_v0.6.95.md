@@ -34,3 +34,7 @@ The object returned by `snapshot()` is keyed by stable One World entity IDs: `sp
 ## Rover exit publication order
 
 `exitBuggy()` removes the local seat marker, completes the on-foot transition, sets `buggyMode=false`, and only then refreshes occupancy. Refreshing earlier would trigger the publisher's defensive `buggyMode` fallback and synthesize a driver that has already exited.
+
+## Port disembark publication ordering
+
+The Port l’Astrolabe disembark path clears maritime occupancy and the Space RV seated flag before issuing a single occupancy refresh. This avoids an intermediate One World publication that still described the player as piloting the ship during the same disembark transition.
