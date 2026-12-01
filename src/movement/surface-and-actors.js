@@ -76,7 +76,11 @@
     mesh.userData = mesh.userData || {};
     mesh.userData.krWalkableSurface = String(id || mesh.name || ("support-" + walkableSurfaces.length));
     if (!walkableSurfaces.includes(mesh)) walkableSurfaces.push(mesh);
-    WorldService.registerEntity(mesh,{id:"support:"+mesh.userData.krWalkableSurface,kind:"support-surface",tags:["support","walkable"],persistence:"session"});
+    // Reuse an existing collider/structure identity when this same mesh is
+    // already published; a support role must not create a second world entity.
+    const worldId=worldObjectIds.get(mesh)||mesh.userData.krWorldId||("support:"+mesh.userData.krWalkableSurface);
+    WorldService.registerEntity(mesh,{id:worldId,kind:"support-surface",tags:["support","walkable"],persistence:"session"});
+    mesh.userData.krWorldId=worldId;
     return mesh.userData.krWalkableSurface;
   }
   function sampleFootSupport(worldPosition, up, options) {
