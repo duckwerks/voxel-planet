@@ -523,6 +523,7 @@
     refreshEntities: (...args) => refreshWorldEntities(...args),
     removeEntity: (...args) => removeWorldEntity(...args),
     snapshot: (...args) => worldSnapshot(...args),
+    summary: () => ({ schema: WORLD_SCHEMA_VERSION, revision: worldRevision, entities: worldEntities.size }),
     registerPhysicalBody: (...args) => registerPhysicalBody(...args),
     registerGravityField: (...args) => registerGravityField(...args),
     queryGravityField: (...args) => queryGravityField(...args),
