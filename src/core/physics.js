@@ -433,7 +433,21 @@
   let cameraYaw = 0;
   let cameraPitch = 0.32;
   let cameraMode = "third";
-  let lookInputX = 0, lookInputY = 0;
+
+  // Camera observation boundary. Camera behavior and mutable state remain in
+  // their existing owners; consumers receive only a primitive snapshot.
+  const CameraService = Object.freeze({
+    get mode() { return cameraMode; },
+    snapshot() {
+      return {
+        mode: cameraMode,
+        yaw: cameraYaw,
+        pitch: cameraPitch,
+        flightYaw: flightCameraYaw,
+        flightPitch: flightCameraPitch
+      };
+    }
+  });  let lookInputX = 0, lookInputY = 0;
   let touchFlightYaw = 0, touchFlightPitch = 0;
   let touchFlightThrust = 0, touchFlightStrafe = 0;
   // Third-person flight camera orbit is independent of the astronaut's nose.
