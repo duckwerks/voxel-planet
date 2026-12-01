@@ -19,3 +19,10 @@ boundaries. The new agent/script controller must submit a fresh intent.
 Human keyboard/touch arbitration, the controller grace period, character
 identity, and movement routing are unchanged. Releasing a non-active character
 does not disturb the active character's intent.
+
+
+Spawn failure is a failed claim, not a successful partial transition. If a
+character's spawn callback throws, the coordinator removes its claim, clears
+the held marker, restores the NPC body, returns the active identity to Explorer,
+refreshes vehicle occupancy, removes any partial character publication, and
+returns `SPAWN_FAILED`.

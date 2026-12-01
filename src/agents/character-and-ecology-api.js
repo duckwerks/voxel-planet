@@ -148,7 +148,21 @@
       CharacterOwnershipService.setHeld(id, true);
       const body = c.getBody ? c.getBody() : null;
       if (body) body.visible = false;
-      try { if (c.spawn) c.spawn(); } catch (error) { console.warn("[Kepler Reach] Character spawn failed:", id, error); }
+      try {
+        if (c.spawn) c.spawn();
+      } catch (error) {
+        // A failed spawn must not leave a character claimed but unembodied.
+        CharacterOwnershipService.deleteClaim(id);
+        CharacterOwnershipService.setHeld(id, false);
+        if (body) body.visible = true;
+        CharacterOwnershipService.setActiveId("explorer");
+        setPlayerNameTag(null);
+        VehicleOccupancyPublicationService.refresh();
+        CharacterWorldPublicationService.remove(id);
+        publishActiveCharacterWorldIdentity();
+        console.warn("[Kepler Reach] Character spawn failed:", id, error);
+        return { ok: false, error: "SPAWN_FAILED", id };
+      }
       setPlayerNameTag(c.name.toUpperCase() + (c.role ? " // " + c.role.toUpperCase() : ""));
       setStatus("NOW PLAYING " + c.name.toUpperCase() + " // " + controller.toUpperCase() + " (" + by + ")");
     }
