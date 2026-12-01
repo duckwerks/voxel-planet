@@ -34,7 +34,7 @@
   }
   function finishOnFootEntry() {
     recenterCamera(); orientAvatar();
-    onFoot = true; avatarIsWalking = false; playerAvatar.visible = cameraMode === "third";
+    onFoot = true; avatarIsWalking = false; playerAvatar.visible = CameraService.mode === "third";
     if (ship) ship.visible = true;
     if (disembarkButton) disembarkButton.style.display = "none";
     if (boardShipButton) boardShipButton.style.display = "block";
@@ -360,7 +360,7 @@
       api: API_SCHEMA_VERSION, version: CONFIG.version, ready: true, timeS: roundTo(performance.now() / 1000, 2),
       character: characterSummary(),
       controller: { source: controlSnapshot.active ? controlSnapshot.by : "human", agentIntentActive: controlSnapshot.active, agentIntent: controlSnapshot.intent },
-      mode: custom ? custom.mode : mode, modeHelp: custom ? custom.help : MODE_HELP[mode], view: cameraMode,
+      mode: custom ? custom.mode : mode, modeHelp: custom ? custom.help : MODE_HELP[mode], view: CameraService.mode,
       location: describeLocation(),
       self: {
         positionM: vecJson(frame.pos), up: vecJson(frame.up), forward: vecJson(frame.forward), speedMS: roundTo(speed, 1),
