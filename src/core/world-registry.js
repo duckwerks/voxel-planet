@@ -317,6 +317,14 @@
     if(e.object&&e.object.isObject3D){
       worldObjectIds.delete(e.object);
       if(e.object.userData&&e.object.userData.krPhysics&&e.object.userData.krPhysics.id===k)delete e.object.userData.krPhysics;
+      const colliderIndex=solidColliders.indexOf(e.object);
+      if(colliderIndex>=0){
+        solidColliders.splice(colliderIndex,1);
+        solidCache.delete(e.object);
+        solidSpatialFrame=-1;
+        solidSpatialBuckets.clear();
+        solidSpatialOversized.length=0;
+      }
       const supportId=e.object.userData&&e.object.userData.krWalkableSurface;
       if(supportId){const i=walkableSurfaces.indexOf(e.object);if(i>=0)walkableSurfaces.splice(i,1);}
     }
