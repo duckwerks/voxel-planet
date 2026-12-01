@@ -281,3 +281,20 @@ The character API remains the lifecycle coordinator. It still validates claim re
 The ledger keeps its maps private; it does not expose mutable collections or introduce a second registry. The service fragment is ordered before `control-system.js`, `character-and-ecology-api.js`, and `runtime/public-api-and-disposal.js`.
 
 This is a source-level ownership-boundary migration. Claim validation, force behavior, controller selection, timestamps, username normalization, spawn callback order, NPC visibility, player placement, name tags, status messages, and the 20-second control grace logic were kept in their existing coordinator paths. Full bundle syntax/build validation and CyTube runtime/gameplay validation remain outstanding.
+
+
+## Seventh interface increment — habitat ecology domain extraction
+
+Habitat ecology has been moved out of `character-and-ecology-api.js` into the ordered fragment `src/actors/habitat-ecology-service.js`.
+
+The new `HabitatEcologyService` groups the existing habitat domain operations:
+- `observe(id, options)` — live resident/food-web observation;
+- `environmentSnapshot(habitat)` and `setEnvironment(id, patch)` — bounded habitat environment state;
+- `simulate(id, options)` — explicit caller-supplied ecological steps, capped at 24 game-hours;
+- `state(id)` — ecological state summary.
+
+The service delegates entity reads/writes to the existing `WorldService` and visual changes to `EcologyVisualService`. It owns no duplicate entity registry, renderer, timer, or autonomous simulation loop.
+
+The public `KeplerReach.ecology` methods now call the service. The phase acceptance capability check also tests the service's simulation method. Public method names, argument defaults, result schemas, error reasons, numerical formulas, explicit-step timing, and visual update calls are preserved. No habitat simulation algorithm was intentionally changed.
+
+The service is ordered immediately after `EcologyVisualService` and before the agent/public API consumers. Full concatenated-bundle syntax/build validation and live CyTube habitat tests remain outstanding.
