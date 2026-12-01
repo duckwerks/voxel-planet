@@ -36,3 +36,7 @@ These facades do not own duplicate state. Consumers are migrated incrementally; 
 
 The preliminary player/movement state inventory is in [STATE_OWNERSHIP_AUDIT_v0.6.95.md](../docs/STATE_OWNERSHIP_AUDIT_v0.6.95.md), with the more detailed camera read/write matrix in [CAMERA_STATE_AUDIT_v0.6.95.md](../docs/CAMERA_STATE_AUDIT_v0.6.95.md).
 Camera lifecycle command side effects are mapped in [CAMERA_COMMAND_CONTRACTS_v0.6.95.md](../docs/CAMERA_COMMAND_CONTRACTS_v0.6.95.md). Locomotion transition and frame-order contracts are mapped in [LOCOMOTION_TRANSITION_CONTRACTS_v0.6.95.md](../docs/LOCOMOTION_TRANSITION_CONTRACTS_v0.6.95.md).
+
+## Planetary ecology service
+
+`src/actors/planetary-ecology-service.js` owns the regional planetary ecology state and explicit-step observation/simulation API. It is ordered immediately before `src/runtime/public-api-and-disposal.js`, after the world, terrain, fauna, resource, and placement dependencies it currently consumes. The service is an incremental boundary, not yet a standalone package: it still adapts shared-scope Three.js objects and existing terrain/fauna/resource runtime state. No ecological formulas or update ordering were intentionally changed.
