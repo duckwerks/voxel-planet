@@ -529,26 +529,6 @@
   // Explicit, bounded simulation steps. No hidden timer and no
   // autonomous population changes: callers choose elapsed game-hours.
   // ============================================================
-  function applyEcologyVisualState(entityId, category, value, stressed=false) {
-    const entity=worldEntities.get(String(entityId));
-    const object=entity&&entity.object&&entity.object.isObject3D?entity.object:null;
-    if(!object)return false;
-    if(!object.userData.krEcologyVisualBaseScale)object.userData.krEcologyVisualBaseScale=object.scale.toArray();
-    const base=object.userData.krEcologyVisualBaseScale;
-    if(category==="flora") {
-      const biomass=THREE.MathUtils.clamp(Number(value)||0,0,1);
-      const fullness=0.72+biomass*0.28;
-      object.scale.set(base[0]*fullness,base[1]*fullness,base[2]*fullness);
-      object.userData.krEcologyVisualState={biomass,stressed:!!stressed,appearance:stressed?"wilted":"healthy"};
-    } else if(category==="fauna") {
-      const health=THREE.MathUtils.clamp(Number(value)||0,0,1);
-      const vitality=0.94+health*0.06;
-      object.scale.set(base[0],base[1]*vitality,base[2]);
-      object.userData.krEcologyVisualState={health,stressed:!!stressed,appearance:stressed?"weary":"healthy"};
-    }
-    return true;
-  }
-
   function habitatEnvironmentSnapshot(habitat) {
     const stored=habitat&&habitat.state&&habitat.state.environment||{};
     const value=(key,fallback,min,max)=>THREE.MathUtils.clamp(Number.isFinite(Number(stored[key]))?Number(stored[key]):fallback,min,max);
@@ -616,7 +596,7 @@
       if(stress)stressedPlants++;
       plant.state={...plant.state,alive:true,biomass,lastEcologyStepAt:Date.now(),environmentalStress:stress};
       WorldService.setEntityState(plant.item.id,{biomass,lastEcologyStepAt:plant.state.lastEcologyStepAt,environmentalStress:stress});
-      applyEcologyVisualState(plant.item.id,"flora",biomass,stress);
+      EcologyVisualService.apply(plant.item.id,"flora",biomass,stress);
     }
     // Herbivores feed on compatible plants in reach; all fauna respond to water and habitat quality.
     for(const animal of fauna) {
@@ -640,7 +620,7 @@
         if(bite>0) {
           nearest.state.biomass=Number((nearest.state.biomass-bite).toFixed(4));
           WorldService.setEntityState(nearest.item.id,{biomass:nearest.state.biomass,lastEcologyStepAt:Date.now()});
-          applyEcologyVisualState(nearest.item.id,"flora",nearest.state.biomass,false);
+          EcologyVisualService.apply(nearest.item.id,"flora",nearest.state.biomass,false);
           hunger=Math.max(0,hunger-(species==="grazer"?0.42:0.34));energy=Math.min(1,energy+0.18);
           ate=true;fed++;consumed+=bite;
           events.push({type:"feeding",animalId:animal.id,plantId:nearest.item.id,foodAmount:bite,distanceM:Number(nearestDistance.toFixed(2))});
@@ -651,7 +631,7 @@
       if(stress){health=Math.max(0,health-elapsedHours*0.0025*(1-habitatQuality+Math.max(0,0.35-hydration)));stressedAnimals++;}
       else health=Math.min(1,health+elapsedHours*0.0005);
       WorldService.setEntityState(animal.id,{hunger:Number(hunger.toFixed(4)),energy:Number(energy.toFixed(4)),hydration:Number(hydration.toFixed(4)),health:Number(health.toFixed(4)),environmentalStress:stress,lastEcologyStepAt:Date.now(),lastFeedingStep:ate});
-      applyEcologyVisualState(animal.id,"fauna",health,stress);
+      EcologyVisualService.apply(animal.id,"fauna",health,stress);
     }
     WorldService.setEntityState(habitatId,{environment});
     return {
@@ -669,6 +649,6 @@
     const plants=residents.filter(item=>item.metadata&&item.metadata.category==="flora");
     const animals=residents.filter(item=>item.metadata&&item.metadata.category==="fauna");
     const avg=items=>items.length?Number((items.reduce((sum,item)=>sum+Number(item.state&&item.state.biomass||0),0)/items.length).toFixed(3)):null;
-    return {schema:"kepler-ecosystem-state/2",habitatId,environment:(()=>{const h=WorldService.getEntity(habitatId);return h?habitatEnvironmentSnapshot(h):null;})(),plants:{count:plants.length,averageBiomass:avg(plants)},animals:animals.map(item=>({id:item.id,species:item.metadata&&item.metadata.species,hunger:Number(item.state&&item.state.hunger||0),energy:Number(item.state&&item.state.energy||1),hydration:Number(item.state&&item.state.hydration||0.9),health:Number(item.state&&item.state.health||1),environmentalStress:!!(item.state&&item.state.environmentalStress),visualState:(()=>{const e=worldEntities.get(item.id);return e&&e.object&&e.object.userData.krEcologyVisualState||null;})(),lastFeedingStep:!!(item.state&&item.state.lastFeedingStep)}))};
+    return {schema:"kepler-ecosystem-state/2",habitatId,environment:(()=>{const h=WorldService.getEntity(habitatId);return h?habitatEnvironmentSnapshot(h):null;})(),plants:{count:plants.length,averageBiomass:avg(plants)},animals:animals.map(item=>({id:item.id,species:item.metadata&&item.metadata.species,hunger:Number(item.state&&item.state.hunger||0),energy:Number(item.state&&item.state.energy||1),hydration:Number(item.state&&item.state.hydration||0.9),health:Number(item.state&&item.state.health||1),environmentalStress:!!(item.state&&item.state.environmentalStress),visualState:EcologyVisualService.getState(item.id),lastFeedingStep:!!(item.state&&item.state.lastFeedingStep)}))};
   }
 
