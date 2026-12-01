@@ -430,16 +430,17 @@
     if(moonWorld){const massKg=massFromGravity(BODY_PHYSICS.moon.gravity,CONFIG.moonRadius),densityKgM3=massKg/((4/3)*Math.PI*Math.pow(CONFIG.moonRadius,3));PhysicalBodyRegistryService.register(moonWorld,{id:"luna",kind:"moon",massKg,densityKgM3,material:"rock"});registerGravityField("luna-surface",{root:moonWorld,shape:"radial",radius:CONFIG.moonRadius,massKg,influenceRadius:900,priority:1});}
     if(station){PhysicalBodyRegistryService.register(station,{id:"last-stop",kind:"space-station",massKg:24000000,densityKgM3:4200,material:"steel-composite"});registerGravityField("last-stop-deck",{root:station,shape:"box",bounds:{minX:-41,maxX:154,minY:4.5,maxY:90,minZ:-47,maxZ:47},magnitude:9.8,priority:20});}
     if(solarHabitatStation){PhysicalBodyRegistryService.register(solarHabitatStation,{id:"solar-commons",kind:"space-station",massKg:78000000,densityKgM3:3900,material:"steel-glass"});registerGravityField("solar-commons-dock",{root:solarHabitatStation,shape:"box",bounds:{minX:46,maxX:162,minY:4.5,maxY:90,minZ:-52,maxZ:190},magnitude:9.8,priority:20});}
-    if(ship)PhysicalBodyRegistryService.register(ship,{id:"space-rv",kind:"spacecraft",massKg:18000,densityKgM3:950,material:"aluminium-composite"});
+    if(ship)VehicleWorldIdentityService.register(ship,{id:"space-rv",kind:"spacecraft",role:"spacecraft",controllable:true,massKg:18000,densityKgM3:950,material:"aluminium-composite"});
     if(playerAvatar)PhysicalBodyRegistryService.register(playerAvatar,{id:"player",kind:"character",massKg:85,densityKgM3:985,material:"living"});
     if(centralStar)PhysicalBodyRegistryService.register(centralStar,{id:"sol",kind:"star",massKg:1.989e30,densityKgM3:1408,material:"plasma"});
     if(asteroidBelt&&asteroidBelt.userData.krAsteroidMasses)for(const a of asteroidBelt.userData.krAsteroidMasses)PhysicalBodyRegistryService.register(asteroidBelt,{id:"asteroid-"+a.instanceId,kind:"asteroid",massKg:a.massKg,densityKgM3:a.densityKgM3,material:"rock",instanceId:a.instanceId,localPosition:a.localPosition});
     if(scene)scene.traverse(node=>{
       const p=node.userData&&node.userData.krPhysicsProfile;
-      if(p)PhysicalBodyRegistryService.register(node,{...p,id:p.id||node.name||("entity-"+node.uuid)});
+      if(p&&(["boat","personal-watercraft"].includes(String(p.kind))))VehicleWorldIdentityService.register(node,{...p,id:p.id||node.name||("entity-"+node.uuid),role:p.kind,controllable:true});
+      else if(p)PhysicalBodyRegistryService.register(node,{...p,id:p.id||node.name||("entity-"+node.uuid)});
       else if(node.isGroup&&(node.userData.characterName||node.userData.krNpc||node.name.startsWith("KR_NPC_")||node.name.startsWith("KR_SOLAR_COMMONS_NPC_")||node.name.startsWith("KR_DINER_PATRON_")))PhysicalBodyRegistryService.register(node,{id:node.name||("npc-"+node.uuid),kind:"npc",massKg:78,densityKgM3:985,material:"living"});
-      else if(node.name==="KR_HAVEN_UTILITY_ROVER")PhysicalBodyRegistryService.register(node,{id:"haven-rover",kind:"vehicle",massKg:3500,densityKgM3:1100,material:"aluminium-steel"});
-      else if(node.name==="KR_WINGED_SPACE_SEMI")PhysicalBodyRegistryService.register(node,{id:"winged-space-semi",kind:"vehicle",massKg:26000,densityKgM3:1200,material:"steel-composite"});
+      else if(node.name==="KR_HAVEN_UTILITY_ROVER")VehicleWorldIdentityService.register(node,{id:"haven-rover",kind:"rover",role:"lunar-utility-rover",controllable:true,massKg:3500,densityKgM3:1100,material:"aluminium-steel"});
+      else if(node.name==="KR_WINGED_SPACE_SEMI")VehicleWorldIdentityService.register(node,{id:"winged-space-semi",kind:"hauler",role:"space-semi",controllable:false,massKg:26000,densityKgM3:1200,material:"steel-composite"});
     });
   }
   function createHavenOrbitalSystem(){
