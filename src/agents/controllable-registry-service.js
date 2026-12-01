@@ -4,9 +4,20 @@ const ControllableRegistryService = (() => {
   const records = new Map();
   const warned = new Set();
 
+  // Callers receive immutable descriptors, never the registry's mutable records.
+  function describe(record) {
+    if (!record) return null;
+    return Object.freeze({
+      id: record.id, label: record.label, mode: record.mode, help: record.help,
+      captureInput: record.captureInput, isActive: record.isActive,
+      applyIntent: record.applyIntent, getState: record.getState, getObject: record.getObject,
+      actionNames: Object.freeze(record.actionNames.slice())
+    });
+  }
+
   function active() {
     for (const spec of records.values()) {
-      try { if (spec.isActive()) return spec; } catch (_) { /* ignore unavailable controllers */ }
+      try { if (spec.isActive()) return describe(spec); } catch (_) { /* ignore unavailable controllers */ }
     }
     return null;
   }
@@ -63,7 +74,7 @@ const ControllableRegistryService = (() => {
   return Object.freeze({
     register,
     active,
-    list: () => Array.from(records.values()),
+    list: () => Array.from(records.values(), describe),
     run
   });
 })();

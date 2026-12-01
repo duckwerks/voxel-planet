@@ -43,3 +43,7 @@ The service owns no vehicle instances, physical-body Map, movement, seats, or co
 `VehicleCapabilityService` is now the common read-only source for vehicle interaction eligibility. `VehicleInteractionService.observe()` delegates its discovery snapshots to this service, and the Space RV board/disembark plus Luna rover enter/exit action availability checks use the same capability rules. Actions still execute through their existing implementations and are revalidated by `ActionService`.
 
 Passenger-launch and personal-watercraft actions retain the existing maritime prompt gate because those interactions include distinct onboard walking, helm-entry, disembark-dock, and driver-exit states. The shared capability snapshot describes their proximity and broad occupancy eligibility, but does not replace those more specific transitions.
+
+## Controllable registry encapsulation
+
+The controllable registry now returns immutable descriptor snapshots from `active()` and `list()`. Consumers can inspect the registered controller hooks and metadata, but cannot mutate the registry's internal record or its action-name list through a returned object. Registration, unregistration, activation order, action binding, per-frame invocation, and controller behavior are unchanged.
