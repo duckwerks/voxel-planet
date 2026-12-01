@@ -1,6 +1,6 @@
 # Kepler Reach v0.6.95 — Modularization Architecture Map
 
-**Status:** Initial extraction complete; three thin service facades introduced; state-ownership audit in progress; runtime validation outstanding  
+**Status:** Initial extraction complete; service boundaries introduced incrementally; character ownership ledger isolated; runtime validation outstanding  
 **Baseline:** `KEPLER-REACH_v0.6.95.js`  
 **Baseline commit:** `146ab8756fd7fe26b6097e516e95b8b0aa365a57`  
 **Baseline blob:** `e0115a20922e1d0c4093906abcf78920742bf2bd`  
@@ -201,4 +201,4 @@ A successful syntax check is not a gameplay test. A successful build is not evid
 4. Compare the candidate against the baseline after normalizing only the intentional generated header/build metadata.
 5. Do not publish to `main`, update jsDelivr baseline references, or call the migration complete until the comparison and runtime tests pass.
 
-**Current status:** 30 ordered source fragments committed and initially verified against their exact v0.6.95 source ranges. Thin `WorldService`, `ActionService`, and `ControlService` facades now delegate to the existing authoritative implementations; selected agent/public API consumers have been migrated. A read-only `CameraService` exposes camera observations without moving mutable state. Player/movement and camera ownership inventories are documented in [STATE_OWNERSHIP_AUDIT_v0.6.95.md](STATE_OWNERSHIP_AUDIT_v0.6.95.md) and [CAMERA_STATE_AUDIT_v0.6.95.md](CAMERA_STATE_AUDIT_v0.6.95.md). These later changes have not yet passed a full concatenated-bundle syntax/build check or CyTube runtime/gameplay test. No gameplay algorithms were intentionally changed.
+**Current status:** 32 ordered source fragments committed and initially verified against their exact v0.6.95 source ranges. Thin `WorldService`, `ActionService`, and `ControlService` facades now delegate to the existing authoritative implementations; `CharacterOwnershipService` owns the character roster/claim ledger while actor lifecycle remains in its coordinator; selected agent/public API consumers have been migrated. A read-only `CameraService` exposes camera observations without moving mutable state. Player/movement and camera ownership inventories are documented in [STATE_OWNERSHIP_AUDIT_v0.6.95.md](STATE_OWNERSHIP_AUDIT_v0.6.95.md) and [CAMERA_STATE_AUDIT_v0.6.95.md](CAMERA_STATE_AUDIT_v0.6.95.md). These later changes have not yet passed a full concatenated-bundle syntax/build check or CyTube runtime/gameplay test. No gameplay algorithms were intentionally changed.
