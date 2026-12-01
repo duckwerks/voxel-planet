@@ -124,25 +124,25 @@
         if(entity.object===staleObject)removeWorldEntity(id);
       }
     }
-    // ONE WORLD bridge: collision geometry is still handled by the mature
-    // solid broad/narrow-phase pipeline, but every collider now has a shared
-    // entity identity and can be discovered through World queries.
-    for(const object of solidColliders){
+    // Publish each managed Object3D once with its complete current physics
+    // role. replaceTags prevents a former collider/support role lingering
+    // after scene metadata changes between rebuilds.
+    const currentRoles=new Map();
+    for(const object of solidColliders)currentRoles.set(object,{solid:true,support:false});
+    for(const surface of walkableSurfaces){
+      const role=currentRoles.get(surface)||{solid:false,support:false};
+      role.support=true;
+      currentRoles.set(surface,role);
+    }
+    for(const [object,role] of currentRoles){
       const existingId=worldObjectIds.get(object);
-      const id=existingId||((object.userData&&object.userData.krWorldId)||("collider:"+(object.uuid||object.name)));
-      WorldService.registerEntity(object,{id,tags:["collision","solid"],persistence:"session"});
+      const supportLabel=String(object.userData.krWalkableSurface||object.name||object.uuid);
+      const id=existingId||object.userData.krWorldId||(role.solid?("collider:"+(object.uuid||object.name)):("support:"+supportLabel));
+      const tags=role.solid&&role.support?["collision","solid","support","walkable"]
+        :role.solid?["collision","solid"]:["support","walkable"];
+      WorldService.registerEntity(object,{id,kind:role.support?"support-surface":"solid-collider",tags,replaceTags:true,persistence:"session"});
       object.userData=object.userData||{};
       object.userData.krWorldId=id;
-    }
-    // Walkable surfaces share that same identity whenever they are also
-    // colliders; support-only meshes receive their own stable World identity.
-    for(const surface of walkableSurfaces){
-      const existingId=worldObjectIds.get(surface);
-      const supportLabel=String(surface.userData.krWalkableSurface||surface.name||surface.uuid);
-      const id=existingId||surface.userData.krWorldId||("support:"+supportLabel);
-      WorldService.registerEntity(surface,{id,tags:["support","walkable"],persistence:"session"});
-      surface.userData=surface.userData||{};
-      surface.userData.krWorldId=id;
     }
   }
   function solidScratch(){

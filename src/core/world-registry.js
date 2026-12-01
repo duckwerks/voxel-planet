@@ -77,7 +77,9 @@
     if (profile.spatialOffset !== undefined) e.spatialOffset = worldVector(profile.spatialOffset);
     e.parentId = profile.parentId !== undefined ? profile.parentId : (e.parentId || null);
     const incomingTags = Array.isArray(profile.tags) ? profile.tags.map(String) : [];
-    e.tags = Array.from(new Set([...(e.tags || []), ...incomingTags]));
+    e.tags = profile.replaceTags
+      ? Array.from(new Set(incomingTags))
+      : Array.from(new Set([...(e.tags || []), ...incomingTags]));
     if (profile.state && typeof profile.state === "object") Object.assign(e.state, profile.state);
     if (profile.metadata && typeof profile.metadata === "object") e.metadata = { ...(e.metadata || {}), ...profile.metadata };
     e.lifecycle = profile.lifecycle || "active"; e.updatedAt = Date.now();
