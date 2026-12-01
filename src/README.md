@@ -40,3 +40,8 @@ Camera lifecycle command side effects are mapped in [CAMERA_COMMAND_CONTRACTS_v0
 ## Planetary ecology service
 
 `src/actors/planetary-ecology-service.js` owns the regional planetary ecology state and explicit-step observation/simulation API. It is ordered immediately before `src/runtime/public-api-and-disposal.js`, after the world, terrain, fauna, resource, and placement dependencies it currently consumes. The service is an incremental boundary, not yet a standalone package: it still adapts shared-scope Three.js objects and existing terrain/fauna/resource runtime state. No ecological formulas or update ordering were intentionally changed.
+
+
+## Fauna ecology service
+
+`src/actors/fauna-ecology-service.js` owns explicit-step animal population and physiology operations: regional fauna counts, food availability, feeding/resource consumption, needs and hydration, offspring creation, and predation. It mutates the existing `ambientFauna` records; it does not create a second animal registry or take over frame-by-frame steering, collision-resolved locomotion, or animation. It calls `PlanetaryEcologyService.regionIdentity()` for consistent regional classification. The service is ordered immediately after `PlanetaryEcologyService` and before public API consumers. Its live Three.js/world/resource dependencies remain transitional shared-scope dependencies.
