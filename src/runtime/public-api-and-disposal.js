@@ -233,10 +233,10 @@
         }
       },
       simulation: {
-        evaluateActor: evaluateActorPhysics,
-        probeActor: evaluateActorPhysics,
-        resolveActorStep: resolvePhysicalActorStep,
-        moveActor: resolvePhysicalActorStep,
+        evaluateActor: options => ActorPhysicsService.observe(options),
+        probeActor: options => ActorPhysicsService.observe(options),
+        resolveActorStep: options => ActorPhysicsService.resolveStep(options),
+        moveActor: options => ActorPhysicsService.resolveStep(options),
         captureSupportFrame: captureSupportFrame,
         carryActorWithSupport: carryActorWithSupport,
         refreshSupportFrame: refreshSupportFrame,
