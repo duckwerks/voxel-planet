@@ -18,7 +18,7 @@
   function ecologyResourceSnapshot() {
     const active = [];
     for (const [id, record] of ecologyResourceNodes) {
-      const entity = getWorldEntity(id);
+      const entity = WorldService.getEntity(id);
       if (entity) active.push({ id, resource: record.resource, label: record.label, yield: record.yield, position: entity.transform && entity.transform.position, depleted:false, regrowthHours:0 });
       else if(record.depleted)active.push({id,resource:record.resource,label:record.label,yield:record.yield,depleted:true,regrowthHours:Number(record.regrowthHours.toFixed(2)),regrowthThresholdHours:record.regrowthThresholdHours,regionId:record.regionId});
     }
@@ -28,7 +28,7 @@
     const key = String(id || "");
     const record = ecologyResourceNodes.get(key);
     if (!record) return { ok: false, reason: "NOT_AVAILABLE" };
-    const entity = getWorldEntity(key);
+    const entity = WorldService.getEntity(key);
     if (!entity || !entity.transform || !entity.transform.position) return { ok: false, reason: "NOT_AVAILABLE" };
     const actor = worldVector(options.position);
     if (!actor) return { ok: false, reason: "ACTOR_POSITION_REQUIRED" };
@@ -48,7 +48,7 @@
     const bonusAmount=Math.max(0,amount-record.yield);
     ecologyResourceInventory.set(record.resource, (ecologyResourceInventory.get(record.resource) || 0) + amount);
     if (record.object.parent) record.object.parent.remove(record.object);
-    removeWorldEntity(key);
+    WorldService.removeEntity(key);
     record.depleted=true;
     record.regrowthHours=0;
     return { ok: true, id: key, resource: record.resource, label: record.label, amount, baseAmount:record.yield, bonusAmount, ecologicalCondition:ecologicalCondition===null?null:Number(ecologicalCondition.toFixed(3)), yieldFactor:Number(yieldFactor.toFixed(3)), yieldModel:"regional ecological health and soil nutrients can add a bounded harvest bonus; no simulated regional state preserves the original yield", inventory: ecologyResourceInventorySnapshot() };
@@ -101,7 +101,7 @@
       const record={id,resource:type.resource,label:type.label,yield:type.yield,object:node,parent:district,regionId:planetaryRegionIdentity("haven",normal),depleted:false,regrowthHours:0,regrowthThresholdHours:type.resource==="wild-berries"?24:(type.resource==="medicinal-herb"?36:72),registration:{id,kind:"ecology-resource",name:type.label,tags:["ecology","resource","interactable","harvestable"],persistence:"session",material:"living-plant",metadata:{resource:type.resource,yield:type.yield,harvestRangeM:3.8,biome:"haven-coastal-highlands"}}};
       ecologyResourceNodes.set(id,record);
       placementZones.push({kind:"ecology-resource",center:candidatePosition.clone(),radius:1.8,id});
-      registerWorldEntity(node,{...record.registration,state:{harvestable:true,depleted:false,regrowthHours:0}});
+      WorldService.registerEntity(node,{...record.registration,state:{harvestable:true,depleted:false,regrowthHours:0}});
       created++;
     }
     return created;
