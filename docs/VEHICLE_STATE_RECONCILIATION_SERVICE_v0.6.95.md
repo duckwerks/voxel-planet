@@ -22,3 +22,7 @@ Fields compared: `occupied`, `occupantCount`, `occupants`, `operator`, `controll
 ## Agent state integration
 
 The standard `KeplerReach.state()` and `KeplerReach.agent.state()` snapshots now include `vehicleReconciliation`, the same read-only report returned by `KeplerReach.vehicles.reconcile()`. The existing `vehicleInteractions` field remains unchanged and continues to describe nearby actionable interactions. Reconciliation performs no writes and does not advance simulation.
+
+## Stable vehicle IDs
+
+`VehicleOccupancyPublicationService.snapshot()` is keyed by the stable One World IDs (`space-rv`, `haven-rover`, `haven-passenger-launch`, and `haven-personal-watercraft`). Reconciliation uses those keys for exact `WorldService.getEntity(id)` lookup, matching the IDs used by vehicle identity registration and occupancy publication.

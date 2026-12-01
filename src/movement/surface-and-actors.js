@@ -990,7 +990,6 @@
   function exitBuggy() {
     if (!buggyMode || !havenBuggy || !playerAvatar) return;
     removeVehicleOccupant("local-driver");
-    VehicleOccupancyPublicationService.refresh();
     const q=havenBuggy.getWorldQuaternion(new THREE.Quaternion());
     const p=havenBuggy.getWorldPosition(new THREE.Vector3());
     const right=new THREE.Vector3(1,0,0).applyQuaternion(q).normalize();
@@ -1000,6 +999,8 @@
     playerHeading.copy(fwd).addScaledVector(playerUp,-fwd.dot(playerUp)).normalize();
     playerFlightForward.copy(playerHeading);
     orientAvatar(); buggyMode=false; buggySpeed=0; avatarIsWalking=false; playerAvatar.visible=cameraMode==="third";
+    // Publish after the local mode and seat ledger both represent an exited player.
+    VehicleOccupancyPublicationService.refresh();
     if(cameraButton){cameraButton.style.display="block";cameraButton.textContent=cameraMode==="first"?"VIEW: FIRST PERSON":"VIEW: THIRD PERSON";}if(lookPad)lookPad.style.display="grid";if(mobile)mobile.style.display="block";try{clearMoveKeys();releaseMoveStick();syncControlChrome();}catch(_){}try{clearMoveKeys();releaseMoveStick();syncControlChrome();}catch(_){}
     buggyInteractButton.style.display="none"; if(boardShipButton)boardShipButton.style.display="block";
     const bodyName=activeSurfaceBody==="moon"?"LUNA":"HAVEN";

@@ -26,3 +26,11 @@ No boarding thresholds, transition order, action names, vehicle movement, camera
 ## Character release lifecycle
 
 `releaseCharacter(id)` now refreshes vehicle occupancy after deleting the character claim and, when releasing the active character, switching the active identity back to the Explorer. This updates the published occupant/controller/claim fields immediately while preserving the legacy vehicle occupancy flags as the source of truth. It does not force an exit or alter the vehicle's physical state.
+
+## Stable One World identity keys
+
+The object returned by `snapshot()` is keyed by stable One World entity IDs: `space-rv`, `haven-rover`, `haven-passenger-launch`, and `haven-personal-watercraft`. These keys are passed directly to `WorldService.setEntityState()`; they are not legacy aliases. This keeps occupancy publication aligned with vehicle identity, control-ownership snapshots, and state reconciliation.
+
+## Rover exit publication order
+
+`exitBuggy()` removes the local seat marker, completes the on-foot transition, sets `buggyMode=false`, and only then refreshes occupancy. Refreshing earlier would trigger the publisher's defensive `buggyMode` fallback and synthesize a driver that has already exited.

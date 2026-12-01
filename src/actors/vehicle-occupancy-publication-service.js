@@ -22,11 +22,13 @@ const VehicleOccupancyPublicationService = Object.freeze({
     const shipOccupants=playerSeatedInShip?[player("pilot")]:[];
     const boatOccupants=maritimeDriving&&maritimeDrivingType==="boat"?[player("driver")]:maritimeOnBoat?[player("passenger")]:[];
     const jetskiOccupants=maritimeDriving&&maritimeDrivingType==="jetski"?[player("driver")]:[];
+    // Snapshot keys are the stable One World entity IDs. Publication,
+    // reconciliation, and ownership diagnostics all consume this map.
     return {
-      spaceRV:publish("space-rv",shipOccupants,shipOccupants.length?"piloted":"unoccupied"),
-      rover:publish("haven-rover",roverEntries,roverEntries.length?"occupied":"unoccupied"),
-      passengerLaunch:publish("haven-passenger-launch",boatOccupants,maritimeDriving&&maritimeDrivingType==="boat"?"underway":maritimeOnBoat?"boarded":"unoccupied"),
-      personalWatercraft:publish("haven-personal-watercraft",jetskiOccupants,jetskiOccupants.length?"underway":"unoccupied")
+      "space-rv":publish("space-rv",shipOccupants,shipOccupants.length?"piloted":"unoccupied"),
+      "haven-rover":publish("haven-rover",roverEntries,roverEntries.length?"occupied":"unoccupied"),
+      "haven-passenger-launch":publish("haven-passenger-launch",boatOccupants,maritimeDriving&&maritimeDrivingType==="boat"?"underway":maritimeOnBoat?"boarded":"unoccupied"),
+      "haven-personal-watercraft":publish("haven-personal-watercraft",jetskiOccupants,jetskiOccupants.length?"underway":"unoccupied")
     };
   },
   refresh() {
