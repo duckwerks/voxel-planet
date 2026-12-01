@@ -171,6 +171,7 @@
       lastStopLandingMarker=createStationLandingMarker(stationGroup,new THREE.Vector3(82,5.95,0),'KR_LAST_STOP_LANDING_MARKER');
       createModelWorkshop();
       registerCorePhysics();
+      VehicleOccupancyPublicationService.refresh();
       rebuildSolidColliderCache();
       cameraMode="third";
       camera.position.copy(playerAvatar.position).add(new THREE.Vector3(0,7,12));
