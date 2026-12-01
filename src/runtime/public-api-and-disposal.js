@@ -789,7 +789,7 @@
           harvestableResources:ecologyResourceNodes.size>0,
           predatorPreyWildlife:wildlifeKinds.has("stalker")&&(wildlifeKinds.has("grazer")||wildlifeKinds.has("hopper")),
           enclosedHabitatResidents:habitatSummaries.length>0&&residentCount>0,
-          boundedEcologicalSimulation:typeof simulatePlanetaryEcology==="function"&&typeof simulateHabitatEcology==="function",
+          boundedEcologicalSimulation:typeof simulatePlanetaryEcology==="function"&&typeof HabitatEcologyService.simulate==="function",
           sharedWorldAndAgentAccess:typeof getWorldEntity==="function"&&typeof queryWorldSpatial==="function"&&typeof getAgentState==="function"
         };
         const missingCriteria=Object.entries(criteria).filter(([,passed])=>!passed).map(([name])=>name);
@@ -834,12 +834,12 @@
       fauna: getFaunaState,
       habitats: {
         list() { return WorldService.queryEntities({kind:"ecological-habitat",limit:100}); },
-        ecosystem(id="habitat:solar-commons-geode",options={}) { return habitatEcosystemObservation(id,options); },
-        foodWeb(id="habitat:solar-commons-geode",options={}) { return habitatEcosystemObservation(id,options).foodWeb||{model:"unavailable",relationshipCount:0,relationships:[]}; },
-        simulate(id="habitat:solar-commons-geode",options={}) { return simulateHabitatEcology(id,options); },
-        setEnvironment(id="habitat:solar-commons-geode",patch={}) { return setHabitatEnvironment(id,patch); },
-        environment(id="habitat:solar-commons-geode") { const item=WorldService.getEntity(id); return item&&item.kind==="ecological-habitat"?{habitatId:id,...habitatEnvironmentSnapshot(item)}:null; },
-        ecologicalState(id="habitat:solar-commons-geode") { return habitatEcologyState(id); },
+        ecosystem(id="habitat:solar-commons-geode",options={}) { return HabitatEcologyService.observe(id,options); },
+        foodWeb(id="habitat:solar-commons-geode",options={}) { return HabitatEcologyService.observe(id,options).foodWeb||{model:"unavailable",relationshipCount:0,relationships:[]}; },
+        simulate(id="habitat:solar-commons-geode",options={}) { return HabitatEcologyService.simulate(id,options); },
+        setEnvironment(id="habitat:solar-commons-geode",patch={}) { return HabitatEcologyService.setEnvironment(id,patch); },
+        environment(id="habitat:solar-commons-geode") { const item=WorldService.getEntity(id); return item&&item.kind==="ecological-habitat"?{habitatId:id,...HabitatEcologyService.environmentSnapshot(item)}:null; },
+        ecologicalState(id="habitat:solar-commons-geode") { return HabitatEcologyService.state(id); },
         get(id) { const item=WorldService.getEntity(id); return item && item.kind==="ecological-habitat" ? item : null; },
         residents(id="habitat:solar-commons-geode",options={}) {
           const limit=Math.max(1,Math.min(500,Number(options.limit)||100));
