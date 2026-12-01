@@ -501,3 +501,31 @@
   // Boot sole bottom is approximately -0.115 units relative to the root.
   const AVATAR_SOLE_CLEARANCE = 0.13;
 
+
+
+  // Stable service boundary for consumers outside the world-registry subsystem.
+  // This facade delegates to the existing authoritative functions and owns no
+  // duplicate entity, physics, gravity, or boundary state.
+  const WorldService = Object.freeze({
+    registerEntity: (...args) => registerWorldEntity(...args),
+    registerPhysicalEntity: (...args) => registerPhysicalWorldEntity(...args),
+    syncEntity: (...args) => syncWorldEntity(...args),
+    getEntity: (...args) => getWorldEntity(...args),
+    listEntities: (...args) => listWorldEntities(...args),
+    queryEntities: (...args) => queryWorldEntities(...args),
+    querySpatial: (...args) => queryWorldSpatial(...args),
+    nearestSpatial: (...args) => nearestWorldSpatial(...args),
+    queryPhysicalInteractions: (...args) => queryPhysicalInteractions(...args),
+    discoverPhysicalInteractions: (...args) => discoverPhysicalInteractions(...args),
+    evaluateActorPhysics: (...args) => evaluateActorPhysics(...args),
+    setEntityState: (...args) => setWorldEntityState(...args),
+    setEntityTransform: (...args) => setWorldEntityTransform(...args),
+    refreshEntities: (...args) => refreshWorldEntities(...args),
+    removeEntity: (...args) => removeWorldEntity(...args),
+    snapshot: (...args) => worldSnapshot(...args),
+    registerPhysicalBody: (...args) => registerPhysicalBody(...args),
+    registerGravityField: (...args) => registerGravityField(...args),
+    queryGravityField: (...args) => queryGravityField(...args),
+    registerSphericalBoundary: (...args) => registerSphericalBoundary(...args),
+    resolveBoundaries: (...args) => resolveWorldBoundaries(...args)
+  });
