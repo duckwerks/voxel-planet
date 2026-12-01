@@ -116,34 +116,8 @@ const KineticFieldFlightService = (() => {
     const nearestAltitude=Math.max(0,Math.min(h2.altitude,l2.altitude));
     jetpackAltitude=nearestAltitude;
     const phase=nearestAltitude>500?"DEEP SPACE":(h2.altitude<=l2.altitude?"HAVEN":"LUNA")+" APPROACH";
-    const loc=document.getElementById("kr-location"),sp=document.getElementById("kr-speed"),dist=document.getElementById("kr-distance"),ph=document.getElementById("kr-phase");
-    if(loc)loc.textContent="LOCATION: "+(landed?landingName:phase);
-    if(sp)sp.textContent=thrusting?"FLIGHT: POWERED":"FLIGHT: GRAVITY / STOPPED";
-    if(dist)dist.textContent="NEAREST SURFACE: "+nearestAltitude.toFixed(0)+" M";
-    if(ph)ph.textContent="FLIGHT MODE: "+(thrusting?"ROCKET ON":"ROCKET RELEASED");
-    if(equipmentReadout)equipmentReadout.textContent=thrusting?"ROCKET FLIGHT":"GRAVITY DESCENT";
-    playerCameraTarget.copy(playerAvatar.position).addScaledVector(playerUp,1.25);camera.up.copy(playerUp);
-    if(cameraMode==="first"){
-      const head=playerAvatar.position.clone().addScaledVector(playerUp,1.84);
-      camera.position.copy(head);
-      const view=playerFlightForward.clone().applyAxisAngle(playerUp,flightCameraYaw);
-      camera.lookAt(head.clone().addScaledVector(view,28));
-    }else{
-      const cameraBase=playerFlightForward.clone(),verticalAlignment=cameraBase.dot(playerUp);
-      if(Math.abs(verticalAlignment)>.96){
-        const horizontal=playerHeading.clone().addScaledVector(playerUp,-playerHeading.dot(playerUp));
-        if(horizontal.lengthSq()<1e-8)horizontal.set(0,0,-1);
-        cameraBase.copy(horizontal.normalize().multiplyScalar(.28)).addScaledVector(playerUp,Math.sign(verticalAlignment)*.96).normalize();
-      }
-      const viewForward=cameraBase.applyAxisAngle(playerUp,flightCameraYaw);
-      const viewRight=viewForward.clone().cross(playerUp).normalize();
-      viewForward.applyAxisAngle(viewRight,flightCameraPitch).normalize();
-      const desired=playerAvatar.position.clone().addScaledVector(viewForward,-9.5).addScaledVector(playerUp,2.5);
-      const cameraTarget=playerAvatar.position.clone().addScaledVector(playerUp,1.0);
-      desired.copy(resolveCameraSafe(cameraTarget,desired,[playerAvatar]));
-      camera.position.lerp(desired,1-Math.pow(.00008,dt));
-      camera.lookAt(playerAvatar.position.clone().addScaledVector(viewForward,5).addScaledVector(playerUp,1));
-    }
+    CharacterFlightPresentationService.updateHUD({landed,landingName,phase,thrusting,nearestAltitude,equipmentReadout});
+    CharacterFlightPresentationService.updateCamera({delta:dt,position:playerAvatar.position,up:playerUp,forward:playerFlightForward,heading:playerHeading,camera,target:playerCameraTarget,cameraMode,yaw:flightCameraYaw,pitch:flightCameraPitch,avatar:playerAvatar,resolveCameraSafe});
   }
   return Object.freeze({update});
 })();

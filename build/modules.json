@@ -44,6 +44,7 @@
     "src/world/space-environment.js",
     "src/movement/flight-state.js",
     "src/movement/surface-and-actors.js",
+    "src/actors/character-flight-presentation-service.js",
     "src/movement/kinetic-field-flight-service.js",
     "src/movement/kinetic-field-and-flight.js",
     "src/ui/navigation-and-hud.js",
