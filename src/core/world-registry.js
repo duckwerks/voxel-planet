@@ -245,8 +245,8 @@
     return {
       position,up:gravityUp.toArray(),forward:forwardVector.toArray(),
       gravity:gravity?{fieldId:gravity.id,kind:gravity.kind,magnitudeMS2:gravity.magnitude,vectorMS2:gravityVector.toArray(),altitudeM:gravity.altitude}:null,
-      support:support?{grounded:!!support.grounded,supportId:support.supportId||null,position:support.position.toArray(),normal:(support.terrainNormal||support.up||gravityUp).toArray(),slopeDegrees:Number(support.slopeDegrees)||0,terrain:support.terrain||null}:null,
-      obstacle,boundaries:boundaryContacts,nearby:{revision:nearby.revision,solids:nearby.solids,supports:nearby.supports,gravityFields:nearby.gravityFields,boundaries:nearby.boundaries},
+      support:support?{grounded:!!support.grounded,supportId:support.supportId||null,position:support.position.toArray(),normal:(support.terrainNormal||support.up||gravityUp).toArray(),slopeDegrees:Number(support.slopeDegrees)||0,terrain:support.terrain||null,terrainSample:support.terrainSample||null}:null,
+      obstacle,boundaries:boundaryContacts,nearby:{revision:nearby.revision,solids:nearby.solids,supports:nearby.supports,terrain:nearby.terrain,structures:nearby.structures,terrainSamples:support&&support.terrainSample?[support.terrainSample]:[],gravityFields:nearby.gravityFields,boundaries:nearby.boundaries},
       probe:{radiusM:radius,heightM:height,lookAheadM:lookAhead}
     };
   }

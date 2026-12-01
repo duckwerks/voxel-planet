@@ -37,6 +37,23 @@
     const terrainNormalWorld = normalLocal.applyQuaternion(worldRotation).normalize();
     const radialUpWorld = radial.clone().applyQuaternion(worldRotation).normalize();
     const slope = Math.acos(THREE.MathUtils.clamp(terrainNormalWorld.dot(radialUpWorld), -1, 1));
+    // Publish a location-scoped sample of the continuous terrain profile.
+    // The support position includes sole clearance; surfacePosition does not.
+    const terrainSurfaceWorld = surfaceWorld.clone().addScaledVector(radialUpWorld, -AVATAR_SOLE_CLEARANCE);
+    const terrainSample = {
+      schema: "kepler-terrain-sample/1",
+      body: activeSurfaceBody === "moon" ? "moon" : "haven",
+      coordinateSpace: "world",
+      position: worldPosition.toArray(),
+      surfacePosition: terrainSurfaceWorld.toArray(),
+      direction: radialUpWorld.toArray(),
+      elevation: Number(terrain.elevation) || 0,
+      land: !!terrain.land,
+      landform: String(terrain.landform || "plain"),
+      normal: terrainNormalWorld.toArray(),
+      radialUp: radialUpWorld.toArray(),
+      slopeDegrees: THREE.MathUtils.radToDeg(slope)
+    };
     // Planetary gravity always points toward the planet centre. Terrain normal
     // is deliberately separate and must never tip the whole character/camera.
     const gravityWorld = radialUpWorld.clone().negate();
@@ -46,6 +63,7 @@
       gravity: gravityWorld,
       terrainNormal: terrainNormalWorld,
       terrain,
+      terrainSample,
       slope,
       slopeDegrees: THREE.MathUtils.radToDeg(slope),
       grounded: true
