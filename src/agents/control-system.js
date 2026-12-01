@@ -153,29 +153,17 @@
     }
     if (capture) return;
     if (!agentControl.active) return;
-    const mode = getControlMode(), dz = 0.25;
-    if (mode === "ship") {
-      touchFlightYaw = clampUnit(touchFlightYaw - a.turn);
-      touchFlightPitch = clampUnit(touchFlightPitch + a.pitch);
-      touchFlightThrust = clampUnit(touchFlightThrust + a.forward);
-      touchFlightStrafe = clampUnit(touchFlightStrafe + a.strafe);
-    } else if (mode === "jetpack") {
-      // Keep the public intent convention consistent with walking: +turn is right.
-      // Kinetic Field now uses the same yaw direction, so invert the intent at this
-      // input boundary rather than mirroring the flight rotation.
-      touchFlightYaw = clampUnit(touchFlightYaw - a.turn);
-      touchFlightPitch = clampUnit(touchFlightPitch + a.pitch);
-      touchFlightThrust = clampUnit(touchFlightThrust + a.forward);
-      touchFlightStrafe = clampUnit(touchFlightStrafe + a.strafe);
-      if (a.boost) keys.space = true;
-    } else {
-      if (a.forward > dz) keys.w = true; else if (a.forward < -dz) keys.s = true;
-      if (a.turn < -dz) keys.a = true; else if (a.turn > dz) keys.d = true;
-      if (mode === "walk" || mode === "buggy") {
-        lookInputX = clampUnit(lookInputX + a.lookX);
-        lookInputY = clampUnit(lookInputY + a.lookY);
-      }
-      if (mode === "walk" && a.boost) keys.space = true;
+    const mode = getControlMode(), routed = VehicleIntentRoutingService.route(mode, a);
+    if (routed.flight) {
+      touchFlightYaw = clampUnit(touchFlightYaw + routed.flight.yaw);
+      touchFlightPitch = clampUnit(touchFlightPitch + routed.flight.pitch);
+      touchFlightThrust = clampUnit(touchFlightThrust + routed.flight.thrust);
+      touchFlightStrafe = clampUnit(touchFlightStrafe + routed.flight.strafe);
+    }
+    for (const key of routed.keys) keys[key] = true;
+    if (routed.look) {
+      lookInputX = clampUnit(lookInputX + routed.look.x);
+      lookInputY = clampUnit(lookInputY + routed.look.y);
     }
   }
 

@@ -23,3 +23,7 @@ The snapshot contains per-vehicle occupants, operator identity, character identi
 - `external-operator`: driver/pilot is not represented as a roster character.
 - `consistent`: operator controller and claim owner match the current character claim.
 - `claim-mismatch`: published operator controller/claim owner differs from the current character claim.
+
+## Shared intent routing
+
+The control loop delegates intent-to-input translation to `VehicleIntentRoutingService`. This is a pure adapter: it returns the legacy key/flight/look channels for the current mode. It does not own intent arbitration, controller claims, frame timing, or vehicle movement. Existing movement implementations continue consuming their original inputs.

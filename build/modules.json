@@ -41,6 +41,7 @@
     "src/movement/camera-and-ship-collision.js",
     "src/agents/character-ownership.js",
     "src/actors/character-world-publication-service.js",
+    "src/actors/vehicle-intent-routing-service.js",
     "src/agents/control-system.js",
     "src/agents/controllable-registry-service.js",
     "src/agents/controllables.js",
