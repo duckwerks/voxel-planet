@@ -27,3 +27,13 @@ The snapshot contains per-vehicle occupants, operator identity, character identi
 ## Shared intent routing
 
 The control loop delegates intent-to-input translation to `VehicleIntentRoutingService`. This is a pure adapter: it returns the legacy key/flight/look channels for the current mode. It does not own intent arbitration, controller claims, frame timing, or vehicle movement. Existing movement implementations continue consuming their original inputs.
+
+## Vehicle lifecycle boundary
+
+`VehicleLifecycleService` provides a shared lifecycle interface at `KeplerReach.vehicles.lifecycle`:
+- `register(object, profile)` delegates stable identity and physical registration to `VehicleWorldIdentityService`.
+- `get(id)` and `list()` read active One World vehicle entities.
+- `setOperational(id, value)` updates only the operational state of an existing vehicle entity.
+- `remove(id)` removes the One World entity through `WorldService`, which also clears its physical-body ledger entry.
+
+The service owns no vehicle instances, physical-body Map, movement, seats, or construction/cleanup of Three.js resources. Vehicle-specific disposal (geometry/material cleanup and scene detachment) remains with the creator/runtime that owns those resources. The lifecycle interface does not imply that those rendering resources are disposed by `remove()`.

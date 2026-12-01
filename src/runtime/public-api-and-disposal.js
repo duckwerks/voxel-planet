@@ -358,7 +358,14 @@
     },
     vehicles: {
       reconcile() { return VehicleStateReconciliationService.reconcile(); },
-      describe() { return {schema:"kepler-vehicle-state-reconciliation/1",method:"KeplerReach.vehicles.reconcile()",mode:"read-only",repairs:false}; }
+      lifecycle: {
+        register(object, profile) { return VehicleLifecycleService.register(object, profile || {}); },
+        get(id) { return VehicleLifecycleService.get(id); },
+        list() { return VehicleLifecycleService.list(); },
+        setOperational(id, value) { return VehicleLifecycleService.setOperational(id, value); },
+        remove(id) { return VehicleLifecycleService.remove(id); }
+      },
+      describe() { return {schema:"kepler-vehicle-state-reconciliation/1",method:"KeplerReach.vehicles.reconcile()",mode:"read-only",repairs:false,lifecycle:"KeplerReach.vehicles.lifecycle"}; }
     },
     scale: WORLD_SCALE,
     apiVersion: API_SCHEMA_VERSION,

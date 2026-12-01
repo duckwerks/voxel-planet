@@ -6,6 +6,7 @@
     "src/core/world-registry.js",
     "src/actors/physical-body-registry-service.js",
     "src/actors/vehicle-world-identity-service.js",
+    "src/actors/vehicle-lifecycle-service.js",
     "src/actors/vehicle-occupancy-publication-service.js",
     "src/actors/vehicle-control-ownership-service.js",
     "src/actors/vehicle-state-reconciliation-service.js",
