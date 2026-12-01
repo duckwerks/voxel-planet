@@ -205,6 +205,21 @@ This is the first consumer migration. It does **not** move the registry implemen
 
 The two changed source fragments pass independent JavaScript syntax parsing. A full concatenated-bundle build and CyTube runtime test have not yet been run in this environment.
 
+## Second interface increment completed
+
+A thin `ActionService` facade has been added immediately after the existing action-registry functions in `src/agents/action-registry.js`. It delegates to the existing registry and exposes:
+- `register(name, spec)`;
+- `list(includeUnavailable)`;
+- `execute(name, params)`;
+- `has(name)`;
+- `unregister(name)`.
+
+The facade owns no second registry and does not change availability checks, parameter handling, action execution, or error results. The controllables registration path now registers and unregisters its actions through the facade. The agent observation/command API now lists and executes actions through it, and the public `KeplerReach.actions` API delegates through the same facade.
+
+The fragment order was checked: `action-registry.js` precedes `controllables.js`, `character-and-ecology-api.js`, and `runtime/public-api-and-disposal.js`, so the facade is initialized before those consumers execute. The earlier `control-system.js` fragment does not directly reference the facade.
+
+This is a source-level migration only. No full concatenated-bundle syntax/build check or CyTube runtime/gameplay test has been performed for this increment.
+
 ## Next recommendation
 
-Continue the shared-state inventory before moving mutable state. The next safe boundary to assess is `ActionService`: the action registry already centralizes validation and execution, and UI consumers can be migrated to it without moving game state. After that, assess `ControlService` for input-intent writes. Leave movement, camera, terrain generation and physics algorithms untouched until those contracts are stable.
+Proceed to `ControlService` only after mapping all current intent writers and readers. Its facade should preserve the existing human/agent arbitration and watchdog behavior; migrate a single bounded consumer first. Do not move input state or alter movement, camera, terrain-generation or physics algorithms during that step.
