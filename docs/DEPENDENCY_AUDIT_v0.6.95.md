@@ -220,6 +220,21 @@ The fragment order was checked: `action-registry.js` precedes `controllables.js`
 
 This is a source-level migration only. No full concatenated-bundle syntax/build check or CyTube runtime/gameplay test has been performed for this increment.
 
+## Third interface increment completed
+
+A thin `ControlService` facade has been added at the end of `src/agents/control-system.js`. It delegates to the existing human/agent intent arbitration and exposes:
+- `setIntent(raw, options)` and `clearIntent()`;
+- read-only `mode`, `frameIntent`, and `agentIntent` snapshots;
+- `snapshot()` for the active controller and current agent intent.
+
+The agent/character API now uses this boundary for control-mode reads, agent intent submission/clearing, and its controller-intent observation. The public `KeplerReach.input` API also delegates through it. The frame-loop orchestration (`applyAgentControls` / `restoreAgentControls`) remains internal and unchanged; UI keyboard/touch handlers continue writing their existing input channels directly for now.
+
+The source order was checked: `control-system.js` appears before the agent API and public API fragments, so the facade is initialized before those consumers. The facade returns copies of mutable intent objects rather than exposing the internal objects.
+
+This increment does not move control state, alter intent normalization, change the watchdog, or change human/agent arbitration. Character ownership still reaches into control timing/lock internals (`lastAgentInputAt`, `HUMAN_LOCK_GRACE_MS`, and `humanInputLocked`); that is an explicit remaining coupling to map before moving ownership.
+
+Static reference checks confirm the migrated consumers no longer call `setAgentIntent`, `clearAgentIntent`, or `getControlMode` directly and no longer read `agentControl` / `controlFrameIntent` directly. A full bundle syntax check and CyTube runtime/gameplay test have not been run in this environment.
+
 ## Next recommendation
 
-Proceed to `ControlService` only after mapping all current intent writers and readers. Its facade should preserve the existing human/agent arbitration and watchdog behavior; migrate a single bounded consumer first. Do not move input state or alter movement, camera, terrain-generation or physics algorithms during that step.
+Proceed with a player/movement state ownership inventory before creating another facade. Map the player, camera, flight, ship, landing, vehicle, and support state declarations to their readers and writers. Keep the movement/camera algorithms frozen; use the inventory to identify one narrow read-only snapshot or command boundary. Do not move the shared mutable state yet.
