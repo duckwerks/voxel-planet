@@ -3,7 +3,7 @@
   // ============================================================
 
 
-  defineAction("ecology.harvest_nearest", {
+  ActionService.register("ecology.harvest_nearest", {
     description: "Harvest the nearest Haven resource node within 3.8 m of the shared player/agent actor; no entity ID required.",
     params: {},
     run() {
@@ -17,7 +17,7 @@
     }
   });
 
-  defineAction("ecology.harvest", {
+  ActionService.register("ecology.harvest", {
     description: "Harvest a nearby Haven resource node by stable One World entity ID.",
     params: { id: "resource entity ID" },
     run(params) {
