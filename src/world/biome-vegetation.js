@@ -46,7 +46,7 @@
       biomeCounts[biome]++;
 
       const groundRadius = CONFIG.planetRadius + elevation + 0.08;
-      const regionId = planetaryRegionIdentity("haven", normal);
+      const regionId = PlanetaryEcologyService.regionIdentity("haven", normal);
       const candidatePosition = normal.clone().multiplyScalar(groundRadius);
       if (!ecologyPlacementIsClear(candidatePosition, placementZones, 1.8)) { rejectedByClearance++; continue; }
       const treeChance = forest ? 0.78 : boreal ? 0.68 : alpine ? 0.12 : 0.16;
@@ -175,7 +175,7 @@
         color.copy(lowland);
       }
       color.multiplyScalar(0.94 + terrain.detail * 0.075 + random() * 0.035);
-      if(terrain.land)ecologyTerrainVertices.push({index:i,regionId:planetaryRegionIdentity("haven",new THREE.Vector3(x,y,z)),baseColor:color.clone()});
+      if(terrain.land)ecologyTerrainVertices.push({index:i,regionId:PlanetaryEcologyService.regionIdentity("haven",new THREE.Vector3(x,y,z)),baseColor:color.clone()});
 
       colors.push(
         color.r,
