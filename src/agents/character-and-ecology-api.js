@@ -128,6 +128,7 @@
     const existing = CharacterOwnershipService.getClaim(id);
     if (existing && existing.by !== by && !opts.force) return { ok: false, error: "ALREADY_CLAIMED", claimedBy: existing.by };
     if (CharacterOwnershipService.activeId !== id && CharacterOwnershipService.activeId !== "explorer") releaseCharacter(CharacterOwnershipService.activeId, true);
+    if (CharacterOwnershipService.activeId !== id) CharacterWorldPublicationService.remove(CharacterOwnershipService.activeId);
     CharacterOwnershipService.setClaim(id, { by, controller, since: Date.now() });
     ControlService.noteControllerActivity();
     CharacterOwnershipService.setActiveId(id);
@@ -169,7 +170,9 @@
     const name = String(raw).trim().toLowerCase();
     if (!name) return null;
     const id = CharacterOwnershipService.resolveUsername(name);
-    return id ? claimCharacter(id, { by: String(raw), controller: "human" }) : null;
+    if (id) return claimCharacter(id, { by: String(raw), controller: "human" });
+    publishActiveCharacterWorldIdentity();
+    return null;
   }
 
   const benisBody = () => (lastStopDinerRef && lastStopDinerRef.userData.dockScene && lastStopDinerRef.userData.dockScene.userData.benis) || null;
