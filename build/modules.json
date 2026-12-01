@@ -28,6 +28,7 @@
     "src/actors/character-model-service.js",
     "src/actors/character-selection-service.js",
     "src/actors/character-animation-service.js",
+    "src/actors/character-orientation-service.js",
     "src/actors/ecology-visual-adapter.js",
     "src/actors/habitat-ecology-service.js",
     "src/world/geometry-and-settlements.js",
