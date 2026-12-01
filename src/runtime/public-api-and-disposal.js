@@ -100,7 +100,7 @@
     const center=options.position!==undefined?(options.position&&options.position.isVector3?options.position.toArray():Array.isArray(options.position)?options.position:[options.position.x,options.position.y,options.position.z]):null;
     const radius=THREE.MathUtils.clamp(Number(options.radius)||35,1,500);
     const wildlife=getFaunaState(center?{center,radius,limit:100}:{limit:100});
-    const resources=center?queryWorldEntities({center,radius,kind:"ecology-resource",limit:200}):listWorldEntities({kind:"ecology-resource",limit:200});
+    const resources=center?WorldService.queryEntities({center,radius,kind:"ecology-resource",limit:200}):WorldService.listEntities({kind:"ecology-resource",limit:200});
     const state=planetaryEcologyRegions.get(context.regionId)||null;
     return {schema:"kepler-planetary-ecology/1",body:"haven",region:{id:context.regionId,biome:context.climate.biome,climate:context.climate,landform:context.profile.landform||"plain",land:!!context.profile.land},
       local:{radiusM:radius,wildlifeCount:wildlife.returned,wildlife:wildlife.creatures,harvestableResourceCount:resources.length,resources:resources.map(item=>({id:item.id,name:item.name,resource:item.metadata&&item.metadata.resource,position:item.transform&&item.transform.position}))},
@@ -204,7 +204,7 @@
       record.parent.add(record.object);
       record.object.visible=true;
       record.object.updateMatrixWorld(true);
-      registerWorldEntity(record.object,{...record.registration,state:{harvestable:true,depleted:false,regrowthHours:0}});
+      WorldService.registerEntity(record.object,{...record.registration,state:{harvestable:true,depleted:false,regrowthHours:0}});
       record.depleted=false;
       record.regrowthHours=0;
       regrown++;regrowing--;
@@ -261,7 +261,7 @@
       const mealThreshold=creature.kind==="grazer"?1.5:1.0;
       if(creature.feedingHours<mealThreshold)continue;
       nearest.object.parent.remove(nearest.object);
-      removeWorldEntity(nearest.id);
+      WorldService.removeEntity(nearest.id);
       nearest.depleted=true;nearest.regrowthHours=0;nearest.consumedBy=creature.id;
       consumed.push({resourceId:nearest.id,resource:nearest.resource,animalId:creature.id,species:creature.kind,distanceM:Number(nearestDistance.toFixed(2))});
       creature.feedingHours=0;
@@ -624,10 +624,10 @@
       get size() { return worldEntities.size; },
       register: registerWorldEntity, registerPhysical: registerPhysicalWorldEntity, get: getWorldEntity, list: listWorldEntities,
       query: queryWorldEntities,
-      colliders(options={}) { return queryWorldEntities({...options,tag:"collision"}); },
-      supports(options={}) { return queryWorldEntities({...options,tag:"walkable"}); },
-      gravityFields(options={}) { return queryWorldEntities({...options,tag:"gravity-field"}); },
-      boundaries(options={}) { return queryWorldEntities({...options,tag:"world-boundary"}); },
+      colliders(options={}) { return WorldService.queryEntities({...options,tag:"collision"}); },
+      supports(options={}) { return WorldService.queryEntities({...options,tag:"walkable"}); },
+      gravityFields(options={}) { return WorldService.queryEntities({...options,tag:"gravity-field"}); },
+      boundaries(options={}) { return WorldService.queryEntities({...options,tag:"world-boundary"}); },
       spatial: {
         query: queryWorldSpatial,
         nearby(options={}) { return queryWorldSpatial(options); },
@@ -769,9 +769,9 @@
           behaviors[creature.behavior]=(behaviors[creature.behavior]||0)+1;
         }
         const resources=ecologyResourceSnapshot();
-        const habitats=listWorldEntities({kind:"ecological-habitat",limit:100});
+        const habitats=WorldService.listEntities({kind:"ecological-habitat",limit:100});
         const habitatSummaries=habitats.map(habitat=>{
-          const residents=listWorldEntities({kind:"ecological-resident",tag:"habitat-resident",limit:500}).filter(item=>item.parentId===habitat.id);
+          const residents=WorldService.listEntities({kind:"ecological-resident",tag:"habitat-resident",limit:500}).filter(item=>item.parentId===habitat.id);
           const population={flora:0,fauna:0,staff:0};
           for(const resident of residents) {
             const category=resident.metadata&&resident.metadata.category;
@@ -833,23 +833,23 @@
       },
       fauna: getFaunaState,
       habitats: {
-        list() { return queryWorldEntities({kind:"ecological-habitat",limit:100}); },
+        list() { return WorldService.queryEntities({kind:"ecological-habitat",limit:100}); },
         ecosystem(id="habitat:solar-commons-geode",options={}) { return habitatEcosystemObservation(id,options); },
         foodWeb(id="habitat:solar-commons-geode",options={}) { return habitatEcosystemObservation(id,options).foodWeb||{model:"unavailable",relationshipCount:0,relationships:[]}; },
         simulate(id="habitat:solar-commons-geode",options={}) { return simulateHabitatEcology(id,options); },
         setEnvironment(id="habitat:solar-commons-geode",patch={}) { return setHabitatEnvironment(id,patch); },
-        environment(id="habitat:solar-commons-geode") { const item=getWorldEntity(id); return item&&item.kind==="ecological-habitat"?{habitatId:id,...habitatEnvironmentSnapshot(item)}:null; },
+        environment(id="habitat:solar-commons-geode") { const item=WorldService.getEntity(id); return item&&item.kind==="ecological-habitat"?{habitatId:id,...habitatEnvironmentSnapshot(item)}:null; },
         ecologicalState(id="habitat:solar-commons-geode") { return habitatEcologyState(id); },
-        get(id) { const item=getWorldEntity(id); return item && item.kind==="ecological-habitat" ? item : null; },
+        get(id) { const item=WorldService.getEntity(id); return item && item.kind==="ecological-habitat" ? item : null; },
         residents(id="habitat:solar-commons-geode",options={}) {
           const limit=Math.max(1,Math.min(500,Number(options.limit)||100));
-          return listWorldEntities({kind:"ecological-resident",tag:"habitat-resident",limit:500})
+          return WorldService.listEntities({kind:"ecological-resident",tag:"habitat-resident",limit:500})
             .filter(item=>item.parentId===id).slice(0,limit);
         },
         nearbyResidents(position,radius=25,id="habitat:solar-commons-geode") {
           const center=worldVector(position);
           if(!center||!center.every(Number.isFinite))throw new TypeError("Habitat resident queries require a finite world-space position.");
-          return queryWorldEntities({center,radius,kind:"ecological-resident",tag:"habitat-resident",limit:500})
+          return WorldService.queryEntities({center,radius,kind:"ecological-resident",tag:"habitat-resident",limit:500})
             .filter(item=>item.parentId===id);
         },
         population(id="habitat:solar-commons-geode") {
@@ -863,7 +863,7 @@
         list: ecologyResourceSnapshot,
         inventory: ecologyResourceInventorySnapshot,
         harvest(id, options={}) { return harvestEcologyResource(id, options); },
-        nearby(position, radius=20) { return queryWorldEntities({center:position,radius,kind:"ecology-resource",limit:100}); },
+        nearby(position, radius=20) { return WorldService.queryEntities({center:position,radius,kind:"ecology-resource",limit:100}); },
         describe() { return {schema:"kepler-ecology-resources/1",resourceTypes:["medicinal-herb","wild-berries","tree-resin"],interaction:"proximity-checked harvest by stable entity ID",rangeMetres:3.8,persistence:"current game session",collision:"non-solid",integration:"One World entity registry"}; }
       },
       describe() { return {schema:"kepler-ecology/7",species:["grazer","hopper","mote","stalker"],observations:["stable id","world position","surface up vector","behavior state","release state","collision-resolved locomotion","gravity","terrain support","nearby solid obstacle","observation timestamp"],probeRateHz:4,movement:"Ground grazers and hoppers use smoothed procedural steering targets, damped heading changes, time-scaled speed limits, stable position anchors, non-accumulative surface bobbing and strict shared solid collision; startle responses persist briefly to avoid threshold flicker. Fauna mesh frustum culling is disabled to prevent intermittent disappearance from stale child bounds; hovering motes retain their flight-like drift.",note:"Fauna steering and species behavior remain procedural; resolved locomotion is exposed in each snapshot."}; }
