@@ -33,12 +33,7 @@ const CharacterVisualAttachmentService = Object.freeze({
     // Use a model-relative hand region as fallback. A named right-hand bone
     // becomes the attachment frame when the imported rig exposes one.
     const point=new THREE.Vector3(bounds.min.x+size.x*0.77,bounds.min.y+size.y*0.62,bounds.min.z+size.z*0.16);
-    let hand=null;
-    model.traverse(object=>{
-      if(hand||(!object.isBone&&object.type!=="Bone"))return;
-      const name=String(object.name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
-      if(name.includes("righthand")||name.includes("handright")||name==="handr"||name==="rhand")hand=object;
-    });
+    const hand=CharacterModelService.findRightHandBone(model);
     if(gun.parent!==playerAvatar)playerAvatar.attach(gun);
     gun.position.copy(playerAvatar.worldToLocal(point));
     gun.rotation.set(0,0,0);gun.scale.set(1,1,1);gun.visible=true;gun.updateMatrixWorld(true);

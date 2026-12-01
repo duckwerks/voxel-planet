@@ -61,17 +61,10 @@
   const avatarWalkParts = { arms: [], legs: [], torso: null };
   let avatarIsWalking = false;
   let georgeExplorer = null; // { root, mixer, clips, proceduralHidden: [] }
-  let georgeLoadPromise = null;
-  let georgeLoadCandidate = null;
   let explorerSelectionGeneration = 0;
   let trashCanExplorer = null;
-  let trashCanLoadPromise = null;
   let activeExplorerCharacter = "original";
   let lastGeorgeAnimTime = 0;
-  const GEORGE_MODEL_URLS = [
-    "https://cdn.jsdelivr.net/gh/duckwerks/voxel-planet@main/assets/George-2077.glb",
-    "https://raw.githubusercontent.com/duckwerks/voxel-planet/main/assets/George-2077.glb"
-  ];
   const explorerEquipment = {thrusting:false,gun:null,muzzle:null,proceduralGunParent:null,proceduralGunPosition:null,proceduralGunRotation:null,proceduralGunScale:null,targets:[],beams:[],shots:0,hits:0,oreMined:0};
 
   // ============================================================
