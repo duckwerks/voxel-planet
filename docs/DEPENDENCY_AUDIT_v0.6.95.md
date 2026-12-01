@@ -1,0 +1,198 @@
+# Kepler Reach v0.6.95 — Dependency Audit
+
+**Branch:** `modularization/v0.6.95`  
+**Baseline:** `KEPLER-REACH_v0.6.95.js`  
+**Audit type:** Static source inspection of the extracted fragments  
+**Gameplay code modified:** No
+
+## Executive finding
+
+The first extraction created file boundaries, but the application is still one shared-scope program. The strongest coupling is not simply function-to-function calls. It is the combination of:
+
+- mutable application state declared in broad files and read or written by many subsystems;
+- direct function calls across UI, world, movement, and agent code;
+- initialization and update ordering that relies on all declarations sharing one enclosing IIFE;
+- domain behavior split across files that are not yet true subsystem boundaries.
+
+This means the next step should **not** be converting all 30 files to ES modules. First we need a small set of stable runtime services and a measured migration of consumers.
+
+## Confirmed high-coupling areas
+
+### 1. Application state is not yet a coherent module
+
+`src/runtime/state-and-ranch.js` currently combines:
+- Three.js scene/camera/renderer references;
+- ship, station, planet, moon, landing and avatar references;
+- explorer model and equipment state;
+- vehicle and habitat state;
+- Ranch inventory, economy, market and cultivation state;
+- voxel/mining world state;
+- Kinetic Field flight flags and collision constants.
+
+That is a large mixture of application-wide state and several domain-specific state groups. Other source fragments directly refer to these bindings.
+
+`src/core/physics.js` also contains a significant block of player, camera, landing, ship, station, fauna, and lifecycle state declarations after the collision/support functions. Its current filename therefore understates its responsibility.
+
+**Implication:** do not attempt to move the entire state file at once. First classify bindings by owner and access pattern. Keep state private to its owning subsystem where possible; expose narrow operations or read-only snapshots where cross-system access is required.
+
+### 2. World registry and physics are foundational shared services
+
+`src/core/world-registry.js` defines:
+- world entity registration, snapshots, queries, transforms and removal;
+- physical interaction discovery and actor physics evaluation;
+- physical bodies, gravity fields and spherical boundaries;
+- orbital/astronomy timing and core physics registration.
+
+`src/core/physics.js` defines:
+- solid collider indexing and collision resolution;
+- walkable surface support and moving-support carry;
+- the shared physical actor step;
+- additional actor and player runtime state.
+
+The world registry is already the closest thing to an authoritative domain service. The physical interaction query path is a major architectural invariant.
+
+**Implication:** preserve the registry as the only authoritative entity index. A later interface should expose registration, removal, transform/state updates, spatial queries, gravity/boundary queries, and physical-interaction queries without introducing another store.
+
+### 3. Movement and camera are coupled through shared state
+
+The movement fragments include:
+- `src/movement/flight-state.js`: camera/flight scratch state and return-home behavior;
+- `src/movement/surface-and-actors.js`: surface sampling/support, player/avatar lifecycle, boarding/disembarking, buggy and fauna updates;
+- `src/movement/kinetic-field-and-flight.js`: Kinetic Field flight, on-foot update, landing, flight camera and update dispatch;
+- `src/movement/camera-and-ship-collision.js`: camera blocker resolution and ship terrain contact.
+
+These are not independent modules today. They share player orientation, camera mode, landing state, ship state, surface support, and collision helpers. The camera and movement systems are especially sensitive to update order.
+
+**Implication:** this is a later refactoring target, not the first extraction seam. Keep the existing movement functions and solvers unchanged while interfaces are introduced around them.
+
+### 4. Agent API and character ownership form one connected boundary
+
+`src/agents/control-system.js` owns intent normalization, human/agent input arbitration and control-mode state.
+
+`src/agents/controllables.js` owns registered autonomous controllables and their update loop.
+
+`src/agents/action-registry.js` owns validated actions, availability checks and execution. It directly uses game state such as on-foot, buggy and flight mode.
+
+`src/agents/character-and-ecology-api.js` combines:
+- character registration, claims, release and handoff;
+- username bindings and local character ownership;
+- agent observation, navigation and command API;
+- habitat observations and habitat ecology controls.
+
+**Implication:** separate the concepts eventually, but retain one public agent contract and one validated action execution path. Character ownership, control arbitration, observations and actions need explicit interfaces between them.
+
+### 5. UI is an active consumer of game state, not just presentation
+
+The UI fragments contain more than DOM rendering:
+- `src/ui/base-and-panels.js` includes contextual interactions, NPC dialogue, ecology harvesting, Ranch/shop actions and UI construction;
+- `src/ui/mobile-controls.js` writes movement, ship and equipment input state;
+- `src/ui/equipment-and-keyboard.js` contains ray-gun behavior, camera controls and keyboard input;
+- `src/ui/navigation-and-hud.js` computes navigation and status from world/player state.
+
+For example, the base/panels fragment calls the action registry and reads world/player state; mobile controls write input state consumed by movement; equipment and keyboard code changes camera and equipment state.
+
+**Implication:** do not move UI into an isolated package that cannot access game services. Instead, give UI explicit commands and read models: request an action, set an input intent, request a camera mode change, or read a navigation snapshot.
+
+### 6. World generation is a connected domain
+
+Terrain and hydrology share cached catalogues, regional features, climate descriptors, water networks, and landing-site construction. Vegetation, ecology resources, Haven settlement, habitats, destinations and orbital locations are related through generated world state and registration.
+
+**Implication:** keep terrain sampling and its derived climate/hydrology queries together initially. Do not split every named destination into an independent service until its dependencies on world generation and registry registration are mapped.
+
+## Initial dependency direction (target, not current reality)
+
+The intended long-term direction is:
+
+```text
+                 Runtime / Composition Root
+                           |
+          +----------------+----------------+
+          |                |                |
+       World Core       Actor Core       Input & Control
+          |                |                |
+    Registry + Physics  Character API   Human / Agent Intent
+          |                |                |
+          +--------- Movement Services ----+
+                           |
+                     UI / Presentation
+                           |
+                  Public Agent API / Actions
+```
+
+World generation and location builders should depend on world-core registration/query interfaces. Movement and actors should depend on world-core spatial/physics interfaces. UI should issue commands and consume snapshots rather than directly owning domain state. The agent API should use the same action and control services as the UI/human player.
+
+This is a direction to migrate toward, not a claim that the current code already follows it.
+
+## Prioritized refactoring sequence
+
+### Step 1 — Establish a baseline contract (next)
+
+Record the externally visible contract before changing ownership:
+- `window.KeplerReach` exported keys and method signatures;
+- public world/agent schema versions;
+- startup/disposal behavior;
+- update-loop entry points;
+- current build output identity.
+
+Add a repeatable source build and static checks. Do not change gameplay behavior.
+
+### Step 2 — Create a dependency inventory for shared state
+
+Build a table of cross-file bindings:
+- declaration owner;
+- readers;
+- writers;
+- whether mutable;
+- proposed owning subsystem;
+- candidate accessor/command/snapshot interface.
+
+Prioritize state declared in `state-and-ranch.js` and the player/camera block in `core/physics.js`.
+
+### Step 3 — Introduce narrow service facades without moving behavior
+
+Start with low-risk interfaces around existing authoritative functions:
+- `WorldService`: entity registration, lookup, snapshots, spatial queries, transforms and removal;
+- `PhysicsService`: solid movement, support-frame operations and actor-step resolution;
+- `ControlService`: human/agent intent and controller arbitration;
+- `ActionService`: validated action listing, availability and execution.
+
+Initially these facades delegate to existing functions and own no duplicate state. Consumers can migrate one at a time. Do not expose the entire IIFE scope as a giant context object.
+
+### Step 4 — Move one bounded consumer at a time
+
+Good early candidates:
+1. Read-only navigation/HUD queries to a navigation snapshot.
+2. UI action buttons to `ActionService`.
+3. UI input handlers to `ControlService`.
+4. Agent observations to `WorldService` snapshots.
+
+Avoid movement, camera, terrain-generation and physics algorithm changes during these steps.
+
+### Step 5 — Only then consider true ES module boundaries
+
+When a subsystem no longer relies on accidental outer-scope bindings, convert it to a real module with explicit imports/exports. Keep the final distribution as one bundled script for CyTube.
+
+## Do not do these things
+
+- Do not create a second world registry or physics/collision implementation.
+- Do not create a global `appContext` containing every variable and pass it everywhere.
+- Do not convert all files to ES modules in one pass.
+- Do not move mutable state to a new owner while old consumers can still mutate it.
+- Do not change gameplay algorithms as part of a dependency cleanup.
+- Do not claim runtime correctness from syntax/build checks alone.
+
+## Validation for every dependency refactor
+
+1. Build is deterministic.
+2. Baseline public API keys and schemas remain compatible unless explicitly approved.
+3. No duplicate authoritative state is introduced.
+4. The changed consumer uses the new interface, not a parallel legacy path.
+5. Static and syntax checks pass.
+6. CyTube smoke test is performed for the affected interaction.
+7. Relevant gameplay acceptance tests pass before release.
+
+## Current recommendation
+
+The first actual interface should be **WorldService**, because the world registry is already the natural authoritative source and is used by spatial queries, physical interactions, actors, navigation and agent observations. Begin with a thin facade that delegates to the existing functions. Do not move the registry implementation or alter its data model yet.
+
+After that, create the shared-state inventory and decide which existing declarations belong to World, Player/Movement, Vehicles, UI, Ecology, or Ranch domains.
