@@ -1336,6 +1336,17 @@ const WingedSpaceSemiMovementService = (() => {
     if(!route.active)return {ok:true,vehicleId,active:false,route:routeObserve()};
     return {ok:true,vehicleId,route:cancelRouteInternal("cancelled-by-"+controller)};
   }
+  function previewRouteTarget(distance=6){
+    const truck=object();
+    if(!truck)return {available:false,vehicleId};
+    truck.updateWorldMatrix(true,false);
+    const position=truck.getWorldPosition(new THREE.Vector3());
+    const gravity=queryGravityField(position);
+    const up=gravity&&gravity.up&&gravity.up.lengthSq()>1e-8?gravity.up.clone().normalize():new THREE.Vector3(0,1,0);
+    const forward=new THREE.Vector3(-1,0,0).applyQuaternion(truck.getWorldQuaternion(new THREE.Quaternion())).projectOnPlane(up).normalize();
+    const meters=Math.max(2,Math.min(12,Number(distance)||6));
+    return {available:true,vehicleId,distance:meters,from:position.toArray(),target:position.clone().addScaledVector(forward,meters).toArray()};
+  }
   function routeObserve(){
     return {available:true,active:route.active,controller:"npc",by:route.by,waypointCount:route.waypoints.length,
       waypointIndex:route.index,waypointRadius:route.waypointRadius,completed:route.completed,
@@ -1472,7 +1483,7 @@ const WingedSpaceSemiMovementService = (() => {
   function routeAcceptanceCheck(){
     const report={schema:"kepler-winged-space-semi-npc-route-contract/1",vehicleId,
       checks:{startRoute:typeof startRoute==="function",cancelRoute:typeof cancelRoute==="function",
-        routeObserve:typeof routeObserve==="function",npcControllerRequired:true,waypointLimit:32,
+        routeObserve:typeof routeObserve==="function",previewRouteTarget:typeof previewRouteTarget==="function",npcControllerRequired:true,waypointLimit:32,
         boundedDuration:true,waypointRadiusClamped:true,humanPriority:true,sharedMovementResolver:typeof PhysicalActorMovementService.resolveStep==="function"},
       humanOccupied:humanDriverActive,route:routeObserve(),pass:false};
     report.pass=Object.values(report.checks).every(Boolean);report.finishedAt=new Date().toISOString();return report;
@@ -1509,7 +1520,7 @@ const WingedSpaceSemiMovementService = (() => {
     report.finishedAt=new Date().toISOString();return report;
   }
   return Object.freeze({setIntent,command:issueCommand,stop,clearIntent,hasIntent:active,update,observe,occupant,setHumanOccupied,
-    startRoute,cancelRoute,routeObserve,routeAcceptanceCheck,acceptanceCheck,controllerAcceptanceCheck,
+    startRoute,cancelRoute,routeObserve,previewRouteTarget,routeAcceptanceCheck,acceptanceCheck,controllerAcceptanceCheck,
     describe(){return {vehicleId,controllers:Array.from(controllers),intentFields:["forward","turn","strafe"],ranges:{each:[-1,1],ttlMs:[100,10000]},defaultTtlMs:1200,leaseExpiry:"automatically clears intent",humanPriority:true,collision:"PhysicalActorMovementService.resolveStep",npcRoute:"bounded world-space waypoint following through the shared movement resolver",method:"KeplerReach.vehicles.wingedSpaceSemi.command(intent, options)"};}});
 })();
 const VehicleInteractionService = Object.freeze({
