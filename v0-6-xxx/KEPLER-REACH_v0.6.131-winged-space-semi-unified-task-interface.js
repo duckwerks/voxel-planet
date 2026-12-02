@@ -3,14 +3,14 @@
   "use strict";
 
   // ============================================================
-  // KEPLER REACH 0.6.128
+  // KEPLER REACH 0.6.131
   // Procedural 3D Universe for CyTube
   //
   // Author: Elwood Edwards
   // Renderer: Three.js r160 / WebGL
   //
   // FEATURES
-  // - v0.6.128: Publishes the existing bounded NPC vehicle task methods on the public Winged Space Semi API
+  // - v0.6.131: Unified Winged Space Semi destination-task requests for human, NPC, script, and LLM-agent controllers
   // - v0.6.126: Adds explicit route interruption safety acceptance and human-controller handoff coverage
   // - v0.6.126: Adds multi-waypoint route progress telemetry and turn-in-place cornering for NPC semi navigation
   // - v0.6.124: Adds bounded NPC waypoint driving through the shared semi command API and collision resolver
