@@ -15427,6 +15427,11 @@ const FaunaEcologyService = (() => {
         stop(options) { return WingedSpaceSemiMovementService.stop(options||{}); },
         clearIntent(options) { return WingedSpaceSemiMovementService.clearIntent(options||{}); },
         observe() { return WingedSpaceSemiMovementService.observe(); },
+        startRoute(waypoints,options) { return WingedSpaceSemiMovementService.startRoute(waypoints,options||{}); },
+        cancelRoute(options) { return WingedSpaceSemiMovementService.cancelRoute(options||{}); },
+        routeObserve() { return WingedSpaceSemiMovementService.routeObserve(); },
+        previewRouteTarget(distance) { return WingedSpaceSemiMovementService.previewRouteTarget(distance); },
+        routeAcceptanceCheck() { return WingedSpaceSemiMovementService.routeAcceptanceCheck(); },
         describe() { return WingedSpaceSemiMovementService.describe(); },
         controllerAcceptanceCheck(spec) { return WingedSpaceSemiMovementService.controllerAcceptanceCheck(spec||{}); },
         movementAcceptanceCheck(spec) { return WingedSpaceSemiMovementService.acceptanceCheck(spec||{}); }
