@@ -469,7 +469,11 @@
     if(scene)scene.traverse(node=>{
       const p=node.userData&&node.userData.krPhysicsProfile;
       if(p&&(["boat","personal-watercraft"].includes(String(p.kind))))VehicleWorldIdentityService.register(node,{...p,id:p.id||node.name||("entity-"+node.uuid),role:p.kind,controllable:true});
-      else if(p&&String(p.kind)==="animal") { /* FaunaWorldPublicationService already owns this world identity. */ }
+      else if(p&&String(p.kind)==="animal") {
+        // Ambient fauna are already published by FaunaWorldPublicationService;
+        // independent habitat fauna still need their own physical-body record.
+        if(!PhysicalBodyRegistryService.hasObject(node))PhysicalBodyRegistryService.register(node,{...p,id:p.id||node.name||("entity-"+node.uuid)});
+      }
       else if(p)PhysicalBodyRegistryService.register(node,{...p,id:p.id||node.name||("entity-"+node.uuid)});
       else if(node.isGroup&&(node.userData.characterName||node.userData.krNpc||node.name.startsWith("KR_NPC_")||node.name.startsWith("KR_SOLAR_COMMONS_NPC_")||node.name.startsWith("KR_DINER_PATRON_")))PhysicalBodyRegistryService.register(node,{id:node.name||("npc-"+node.uuid),kind:"npc",massKg:78,densityKgM3:985,material:"living"});
       else if(node.name==="KR_HAVEN_UTILITY_ROVER")VehicleWorldIdentityService.register(node,{id:"haven-rover",kind:"rover",role:"lunar-utility-rover",controllable:true,massKg:3500,densityKgM3:1100,material:"aluminium-steel"});

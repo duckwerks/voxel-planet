@@ -18,14 +18,18 @@
     activeSurfaceBody="haven"; activeLandingBody="haven";
     if(havenLandingMarker)landingMarker=havenLandingMarker;
     onFoot = false;
+    // Match the playable v0.6.96 behavior: Home returns to the RV as its pilot,
+    // not as an unseated avatar hidden beside the ship.
+    playerSeatedInShip = true;
+    playerInSpaceFlight = false;
+    explorerEquipment.thrusting = false;
+    if (playerFlightVelocity) playerFlightVelocity.set(0, 0, 0);
+    keys.space = false;
     cameraMode="third";recenterCamera();if(cameraButton){cameraButton.style.display="block";cameraButton.textContent="VIEW: COCKPIT";}if(lookPad)lookPad.style.display="grid";if(mobile)mobile.style.display="block";try{clearMoveKeys();releaseMoveStick();syncControlChrome();}catch(_){}try{clearMoveKeys();releaseMoveStick();syncControlChrome();}catch(_){}
     buggyMode = false; buggySpeed = 0;
-    VehicleOccupancyPublicationService.refresh();
     avatarIsWalking = false;
-    avatarIsWalking=false;
     if (habitatGateButton) habitatGateButton.style.display="none";
     if (buggyInteractButton) buggyInteractButton.style.display = "none";
-    if (playerAvatar) playerAvatar.visible = false;
     if (ship) ship.visible = true;
     if (disembarkButton) disembarkButton.style.display = "none";
     if (boardShipButton) boardShipButton.style.display = "none";
@@ -39,6 +43,13 @@
     }
     ship.position.set(0, 0, -390);
     ship.rotation.set(0, 0, 0);
+    if (playerAvatar) {
+      ship.attach(playerAvatar);
+      playerAvatar.position.set(-0.88, -0.72, -2.68);
+      playerAvatar.rotation.set(0, 0, 0);
+      playerAvatar.visible = false;
+    }
+    VehicleOccupancyPublicationService.refresh();
     velocity.x = 0;
     velocity.y = 0;
     velocity.z = 0;

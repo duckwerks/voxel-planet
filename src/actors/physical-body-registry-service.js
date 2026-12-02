@@ -17,11 +17,17 @@ const PhysicalBodyRegistryService = (() => {
     return record;
   }
 
+  function hasObject(object) {
+    if(!object)return false;
+    for(const body of bodies.values())if(body.object===object)return true;
+    return false;
+  }
+
   function remove(id) { return bodies.delete(String(id)); }
 
   function list() {
     return Array.from(bodies.values()).map(b=>({id:b.id,kind:b.kind,massKg:b.massKg,densityKgM3:b.densityKgM3,structuralStrength:b.structuralStrength,material:b.material,instanceId:b.instanceId}));
   }
 
-  return Object.freeze({register,remove,list});
+  return Object.freeze({register,hasObject,remove,list});
 })();

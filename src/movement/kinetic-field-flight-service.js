@@ -1,15 +1,18 @@
 // Kinetic Field powered-flight update and landing transition.
 // Surface walking and spacecraft flight remain in their existing owners.
+// Shared celestial altitude/gravity probe. Keep this in the outer shared
+// IIFE scope: Kinetic Field, camera terrain limiting and agent location state
+// all use the same authoritative calculation.
+function getCelestialBodyState(root,radius,profile,position,gravityAtSurface){
+  const local=root.worldToLocal(position.clone()),distance=Math.max(.001,local.length()),radial=local.clone().normalize();
+  const terrain=profile(radial.x,radial.y,radial.z),terrainRadius=radius+terrain.elevation+AVATAR_SOLE_CLEARANCE;
+  const rotation=root.getWorldQuaternion(new THREE.Quaternion()),up=radial.clone().applyQuaternion(rotation).normalize();
+  const surfacePosition=root.localToWorld(radial.clone().multiplyScalar(terrainRadius));
+  const gravity=gravityAtSurface*Math.pow(terrainRadius/Math.max(distance,terrainRadius),2);
+  return {distance,altitude:distance-terrainRadius,up,surfacePosition,gravity};
+}
 const KineticFieldFlightService = (() => {
   // PERSONAL SPACEFLIGHT // TWO-BODY PLANET-TO-PLANET JETPACK
-  function getCelestialBodyState(root,radius,profile,position,gravityAtSurface){
-    const local=root.worldToLocal(position.clone()),distance=Math.max(.001,local.length()),radial=local.clone().normalize();
-    const terrain=profile(radial.x,radial.y,radial.z),terrainRadius=radius+terrain.elevation+AVATAR_SOLE_CLEARANCE;
-    const rotation=root.getWorldQuaternion(new THREE.Quaternion()),up=radial.clone().applyQuaternion(rotation).normalize();
-    const surfacePosition=root.localToWorld(radial.clone().multiplyScalar(terrainRadius));
-    const gravity=gravityAtSurface*Math.pow(terrainRadius/Math.max(distance,terrainRadius),2);
-    return {distance,altitude:distance-terrainRadius,up,surfacePosition,gravity};
-  }
   function update(delta){
     if(!playerAvatar||!playerFlightVelocity||!playerInSpaceFlight||!playerFlightForward)return;
     const dt=Math.min(delta,.05);
