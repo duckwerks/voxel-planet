@@ -11,6 +11,7 @@
   //
   // FEATURES
   // - v0.6.124: Adds bounded NPC waypoint driving through the shared semi command API and collision resolver
+  // - v0.6.123: Requires explicit controller identity, enforces controller ownership, and corrects controller acceptance reporting
   // - v0.6.122: Fixes a duplicate command identifier that prevented the entire script from parsing
   // - v0.6.121: Adds controller-neutral Winged Space Semi command facade, human-driver arbitration, bounded leases, and controller contract acceptance checks
   // - v0.6.120: Routes mobile D-pad input to Winged Space Semi forward/reverse and steering instead of spacecraft flight attitude controls
@@ -1278,6 +1279,8 @@ const WingedSpaceSemiMovementService = (() => {
     if(!intent||typeof intent!=="object")throw new TypeError("Semi intent must be an object.");
     const controller=requireController(options,"setIntent");
     if(humanDriverActive&&controller!=="human")return {ok:false,error:"HUMAN_DRIVER_ACTIVE",vehicleId,controller,owner:"human"};
+    if(active()&&command.controller&&command.controller!==controller&&controller!=="human")
+      return {ok:false,error:"CONTROLLER_OWNERSHIP_MISMATCH",vehicleId,controller,owner:command.controller};
     if(route.active&&controller!=="npc")cancelRouteInternal("manual-controller-took-control");
     const normalized={forward:clamp(intent.forward),turn:clamp(intent.turn),strafe:clamp(intent.strafe)};
     const magnitude=Math.hypot(normalized.forward,normalized.strafe);
@@ -1311,6 +1314,8 @@ const WingedSpaceSemiMovementService = (() => {
     const controller=requireController(options,"startRoute");
     if(controller!=="npc")return {ok:false,error:"NPC_CONTROLLER_REQUIRED",vehicleId};
     if(humanDriverActive)return {ok:false,error:"HUMAN_DRIVER_ACTIVE",vehicleId,owner:"human"};
+    if(active()&&command.controller&&command.controller!=="npc")
+      return {ok:false,error:"CONTROLLER_OWNERSHIP_MISMATCH",vehicleId,controller:"npc",owner:command.controller};
     if(!Array.isArray(waypoints)||waypoints.length<1||waypoints.length>32)
       throw new TypeError("NPC route requires 1 to 32 world-space waypoints.");
     const normalized=waypoints.map((point,index)=>{
