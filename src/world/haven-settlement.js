@@ -98,7 +98,7 @@
       node.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
       district.add(node);
       const id="haven-resource-"+String(i+1).padStart(3,"0");
-      const record={id,resource:type.resource,label:type.label,yield:type.yield,object:node,parent:district,regionId:planetaryRegionIdentity("haven",normal),depleted:false,regrowthHours:0,regrowthThresholdHours:type.resource==="wild-berries"?24:(type.resource==="medicinal-herb"?36:72),registration:{id,kind:"ecology-resource",name:type.label,tags:["ecology","resource","interactable","harvestable"],persistence:"session",material:"living-plant",metadata:{resource:type.resource,yield:type.yield,harvestRangeM:3.8,biome:"haven-coastal-highlands"}}};
+      const record={id,resource:type.resource,label:type.label,yield:type.yield,object:node,parent:district,regionId:PlanetaryEcologyService.regionIdentity("haven",normal),depleted:false,regrowthHours:0,regrowthThresholdHours:type.resource==="wild-berries"?24:(type.resource==="medicinal-herb"?36:72),registration:{id,kind:"ecology-resource",name:type.label,tags:["ecology","resource","interactable","harvestable"],persistence:"session",material:"living-plant",metadata:{resource:type.resource,yield:type.yield,harvestRangeM:3.8,biome:"haven-coastal-highlands"}}};
       ecologyResourceNodes.set(id,record);
       placementZones.push({kind:"ecology-resource",center:candidatePosition.clone(),radius:1.8,id});
       WorldService.registerEntity(node,{...record.registration,state:{harvestable:true,depleted:false,regrowthHours:0}});

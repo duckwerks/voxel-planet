@@ -6975,7 +6975,7 @@ const HabitatEcologyService = (() => {
       node.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
       district.add(node);
       const id="haven-resource-"+String(i+1).padStart(3,"0");
-      const record={id,resource:type.resource,label:type.label,yield:type.yield,object:node,parent:district,regionId:planetaryRegionIdentity("haven",normal),depleted:false,regrowthHours:0,regrowthThresholdHours:type.resource==="wild-berries"?24:(type.resource==="medicinal-herb"?36:72),registration:{id,kind:"ecology-resource",name:type.label,tags:["ecology","resource","interactable","harvestable"],persistence:"session",material:"living-plant",metadata:{resource:type.resource,yield:type.yield,harvestRangeM:3.8,biome:"haven-coastal-highlands"}}};
+      const record={id,resource:type.resource,label:type.label,yield:type.yield,object:node,parent:district,regionId:PlanetaryEcologyService.regionIdentity("haven",normal),depleted:false,regrowthHours:0,regrowthThresholdHours:type.resource==="wild-berries"?24:(type.resource==="medicinal-herb"?36:72),registration:{id,kind:"ecology-resource",name:type.label,tags:["ecology","resource","interactable","harvestable"],persistence:"session",material:"living-plant",metadata:{resource:type.resource,yield:type.yield,harvestRangeM:3.8,biome:"haven-coastal-highlands"}}};
       ecologyResourceNodes.set(id,record);
       placementZones.push({kind:"ecology-resource",center:candidatePosition.clone(),radius:1.8,id});
       WorldService.registerEntity(node,{...record.registration,state:{harvestable:true,depleted:false,regrowthHours:0}});
@@ -8255,7 +8255,7 @@ const HabitatEcologyService = (() => {
       biomeCounts[biome]++;
 
       const groundRadius = CONFIG.planetRadius + elevation + 0.08;
-      const regionId = planetaryRegionIdentity("haven", normal);
+      const regionId = PlanetaryEcologyService.regionIdentity("haven", normal);
       const candidatePosition = normal.clone().multiplyScalar(groundRadius);
       if (!ecologyPlacementIsClear(candidatePosition, placementZones, 1.8)) { rejectedByClearance++; continue; }
       const treeChance = forest ? 0.78 : boreal ? 0.68 : alpine ? 0.12 : 0.16;
@@ -8384,7 +8384,7 @@ const HabitatEcologyService = (() => {
         color.copy(lowland);
       }
       color.multiplyScalar(0.94 + terrain.detail * 0.075 + random() * 0.035);
-      if(terrain.land)ecologyTerrainVertices.push({index:i,regionId:planetaryRegionIdentity("haven",new THREE.Vector3(x,y,z)),baseColor:color.clone()});
+      if(terrain.land)ecologyTerrainVertices.push({index:i,regionId:PlanetaryEcologyService.regionIdentity("haven",new THREE.Vector3(x,y,z)),baseColor:color.clone()});
 
       colors.push(
         color.r,
