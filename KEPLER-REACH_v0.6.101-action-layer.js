@@ -10233,28 +10233,6 @@ const CharacterFlightPresentationService = (() => {
     if(ph)ph.textContent="FLIGHT MODE: "+(thrusting?"ROCKET ON":"ROCKET RELEASED");
     if(equipmentReadout)equipmentReadout.textContent=thrusting?"ROCKET FLIGHT":"GRAVITY DESCENT";
   }
-  function cameraBasis(forward, upHint) {
-    const f = forward.clone();
-    if (f.lengthSq() < 1e-10) f.set(0, 0, -1);
-    else f.normalize();
-    let u = upHint.clone();
-    if (u.lengthSq() < 1e-10) u.set(0, 1, 0);
-    else u.normalize();
-    let r = f.clone().cross(u);
-    if (r.lengthSq() < 1e-10) {
-      // Choose the world axis least aligned with forward, guaranteeing a
-      // non-degenerate cross product even during a complete pitch loop.
-      const ax = Math.abs(f.x), ay = Math.abs(f.y), az = Math.abs(f.z);
-      const reference = ax <= ay && ax <= az
-        ? new THREE.Vector3(1, 0, 0)
-        : (ay <= az ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1));
-      r = f.clone().cross(reference);
-    }
-    r.normalize();
-    u = r.clone().cross(f).normalize();
-    return { forward: f, right: r, up: u, back: f.clone().negate() };
-  }
-
   function updateCamera({delta,position,up,forward,heading,camera,target,cameraMode,yaw,pitch,avatar,resolveCameraSafe,gravityUp,attitude}) {
     // Slerp-damped chase / 1P that follows flight attitude. Body `up` is pilot
     // attitude up; gravityUp is optional physics up for soft horizon in chase.
@@ -10266,19 +10244,18 @@ const CharacterFlightPresentationService = (() => {
     const camQ = flightCamQuat;
     const camP = flightCamPos;
     const dt = Math.min(delta, 0.05);
-    let modeBlend = 1;
-    try { modeBlend = CameraModeDirector.get().blend; } catch (_) {}
-    const blendScale = 0.55 + 0.45 * modeBlend;
-    const damp = (1 - Math.exp(-6.5 * dt)) * blendScale; // orientation follow rate
-    const posDamp = (1 - Math.exp(-8.5 * dt)) * blendScale;
+    const damp = 1 - Math.exp(-6.5 * dt); // orientation follow rate
+    const posDamp = 1 - Math.exp(-8.5 * dt);
 
     if (cameraMode === "first") {
       const head = position.clone().addScaledVector(up, 1.84);
       const look = forward.clone().applyAxisAngle(up, yaw).normalize();
       const eyeBack = look.clone().negate();
-      const basis = cameraBasis(look, up);
-      const trueUp = basis.up;
-      const m = new THREE.Matrix4().makeBasis(basis.right, trueUp, basis.back);
+      const right = look.clone().cross(up);
+      if (right.lengthSq() < 1e-10) right.set(1, 0, 0).cross(up);
+      right.normalize();
+      const trueUp = right.clone().cross(look).normalize();
+      const m = new THREE.Matrix4().makeBasis(right, trueUp, eyeBack);
       const wantQ = new THREE.Quaternion().setFromRotationMatrix(m);
       camQ.slerp(wantQ, damp);
       camP.lerp(head, posDamp);
@@ -10299,7 +10276,10 @@ const CharacterFlightPresentationService = (() => {
         base = horiz.multiplyScalar(Math.cos(Math.asin(soft))).addScaledVector(gUp, soft).normalize();
       }
       const viewForward = base.clone().applyAxisAngle(up, yaw).normalize();
-      let viewRight = cameraBasis(viewForward, up).right;
+      let viewRight = viewForward.clone().cross(up);
+      if (viewRight.lengthSq() < 1e-10) viewRight = viewForward.clone().cross(gUp);
+      if (viewRight.lengthSq() < 1e-10) viewRight.set(1, 0, 0).cross(up);
+      viewRight.normalize();
       viewForward.applyAxisAngle(viewRight, pitch).normalize();
       const desired = position.clone().addScaledVector(viewForward, -9.5).addScaledVector(up, 2.5);
       const cameraTarget = position.clone().addScaledVector(up, 1.0);
@@ -10308,10 +10288,12 @@ const CharacterFlightPresentationService = (() => {
       }
       const lookAtPt = position.clone().addScaledVector(viewForward, 5).addScaledVector(up, 1);
       const lookDir = lookAtPt.clone().sub(desired).normalize();
-      const cameraFrame = cameraBasis(lookDir, up);
-      const camRight = cameraFrame.right;
-      const camUp = cameraFrame.up;
-      const back = cameraFrame.back;
+      let camRight = lookDir.clone().cross(up);
+      if (camRight.lengthSq() < 1e-10) camRight = lookDir.clone().cross(gUp);
+      if (camRight.lengthSq() < 1e-10) camRight.set(1, 0, 0);
+      camRight.normalize();
+      const camUp = camRight.clone().cross(lookDir).normalize();
+      const back = lookDir.clone().negate();
       const m = new THREE.Matrix4().makeBasis(camRight, camUp, back);
       const wantQ = new THREE.Quaternion().setFromRotationMatrix(m);
       camQ.slerp(wantQ, damp);
@@ -10321,8 +10303,7 @@ const CharacterFlightPresentationService = (() => {
       camera.up.copy(camUp);
     }
   }
-function reset() { flightCamQuat = null; flightCamPos = null; }
-return Object.freeze({updateHUD,updateCamera,reset});
+return Object.freeze({updateHUD,updateCamera});
 })();
 
 // Mode-aware camera director (Cinemachine-style blend weights, no external deps).
@@ -10349,7 +10330,7 @@ const CameraModeDirector = (() => {
     shipCamPos = null;
     try {
       if (typeof CharacterFlightPresentationService !== "undefined") {
-        CharacterFlightPresentationService.reset();
+        /* flight cam state is closed over; kinetic re-seeds via null attitude on mode entry */
       }
     } catch (_) {}
     return mode;
@@ -10499,12 +10480,8 @@ const KineticFieldFlightService = (() => {
       try {
         root.updateWorldMatrix(true, false);
         const local = root.worldToLocal(pos.clone());
-        const isSolarCommons = root === solarHabitatStation;
-        const enterY = kineticStationCapture ? (isSolarCommons ? 12 : 22) : (isSolarCommons ? 9 : 14);
-        const insideCapture = isSolarCommons
-          ? (local.x >= 46 && local.x <= 162 && local.z >= -52 && local.z <= 190)
-          : (Math.abs(local.x) < 180 && Math.abs(local.z) < 200);
-        if (local.y >= 3.2 && local.y <= enterY && insideCapture) {
+        const enterY = kineticStationCapture ? 22 : 14;
+        if (local.y >= 3.2 && local.y <= enterY && Math.abs(local.x) < 180 && Math.abs(local.z) < 200) {
           const up = new THREE.Vector3(0, 1, 0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())).normalize();
           return { up, magnitude: 9.8, root };
         }
@@ -10517,7 +10494,6 @@ const KineticFieldFlightService = (() => {
     if (!playerAvatar || !playerFlightVelocity || !playerInSpaceFlight || !playerFlightForward) return;
     ensureTmp();
     const dt = Math.min(delta, 0.05);
-    try { CameraModeDirector.update(dt); } catch (_) {}
     const haven = getCelestialBodyState(planetWorld, CONFIG.planetRadius, terrainProfile, playerAvatar.position, BODY_PHYSICS.haven.gravity);
     const luna = getCelestialBodyState(moonWorld, CONFIG.moonRadius, moonTerrainProfile, playerAvatar.position, BODY_PHYSICS.moon.gravity);
     if (!kineticNearestBody) kineticNearestBody = haven.altitude <= luna.altitude ? "haven" : "moon";
@@ -10550,9 +10526,7 @@ const KineticFieldFlightService = (() => {
 
     // Locomotion action layer: prefer merged controlFrameIntent (human+agent).
     const fi = (typeof controlFrameIntent === "object" && controlFrameIntent) ? controlFrameIntent : null;
-    // Public intent convention is +1 = right. Positive Three.js rotation
-    // around local up turns the -Z nose left, so invert only the merged intent.
-    const yawInput = THREE.MathUtils.clamp(fi ? -fi.turn : (touchFlightYaw + (keys.a ? 1 : 0) - (keys.d ? 1 : 0)), -1, 1);
+    const yawInput = THREE.MathUtils.clamp(fi ? fi.turn : (touchFlightYaw + (keys.a ? 1 : 0) - (keys.d ? 1 : 0)), -1, 1);
     const pitchInput = THREE.MathUtils.clamp(fi ? fi.pitch : (touchFlightPitch + (keys.w ? 1 : 0) - (keys.s ? 1 : 0)), -1, 1);
 
     if (yawInput) {
@@ -10570,9 +10544,7 @@ const KineticFieldFlightService = (() => {
     // Near-body / deck horizon assist: slerp attitude so body up eases toward gravity up
     const nearestAlt = Math.max(0, Math.min(haven.altitude, luna.altitude));
     let assist = 0;
-    // Station gravity should guide landing/support without forcibly flipping
-    // the pilot's flight attitude during an approach.
-    if (stationDeck) assist = 0.18;
+    if (stationDeck) assist = 0.85;
     else if (nearestAlt < ASSIST_ALT) {
       assist = THREE.MathUtils.clamp(1 - nearestAlt / ASSIST_ALT, 0, 1);
       assist = assist * assist; // ease-in near surface
@@ -12163,7 +12135,7 @@ const VehicleIntentRoutingService = Object.freeze({
     if (mode === "jetpack") {
       return {
         forward: clampUnit(touchFlightThrust),
-        turn: clampUnit(b(keys.d) - b(keys.a) - touchFlightYaw),
+        turn: clampUnit(b(keys.a) - b(keys.d) - touchFlightYaw),
         strafe: clampUnit(b(keys.arrowright) - b(keys.arrowleft) + touchFlightStrafe),
         pitch: clampUnit(b(keys.w) - b(keys.s) + touchFlightPitch),
         lookX: clampUnit(lookInputX), lookY: clampUnit(lookInputY),
