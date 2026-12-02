@@ -238,8 +238,8 @@
       run.allWaypointsReached = !!(run.terminal &&
         run.terminal.route &&
         run.terminal.route.waypointsReached === 3);
-      run.progressOrdered = run.progress.every((entry, index, list) =>
-        index === 0 || entry.waypointsReached > list[index - 1].waypointsReached);
+      run.progressOrdered = JSON.stringify(run.progress.map(entry => entry.waypointsReached)) ===
+        JSON.stringify([1, 2, 3]);
       run.intentReleased = !api.observe().active;
       run.vehicleOperational = !!api.observe().operational;
 
