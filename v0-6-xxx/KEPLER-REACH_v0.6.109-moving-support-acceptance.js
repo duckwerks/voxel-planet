@@ -3,13 +3,15 @@
   "use strict";
 
   // ============================================================
-  // KEPLER REACH 0.6.106
+  // KEPLER REACH 0.6.109
   // Procedural 3D Universe for CyTube
   //
   // Author: Elwood Edwards
   // Renderer: Three.js r160 / WebGL
   //
   // FEATURES
+  // - v0.6.109: Adds an external-creature moving-support carry acceptance probe using the existing captured support-frame transform service\n  // - v0.6.109: Adds a temporary walkable-surface support acceptance probe for external creatures, including stable support, edge departure, and guaranteed cleanup
+  // - v0.6.107: Adds a temporary real-scene solid-collider acceptance probe for creature movement blocking and guaranteed cleanup
   // - v0.6.106: Creates the temporary Three.js test actor inside the game script's private scope; Kiwi console no longer assumes window.THREE exists
   // - v0.6.105: Exposes CreatureActorService.acceptanceCheck publicly; adds Kiwi-console lifecycle probe workflow with JSON download and localStorage report backup
   // - v0.6.104: Adds a bounded Creature Actor Lifecycle acceptanceCheck that exercises registration, shared-world visibility, observation, collision-resolved movement, and guaranteed registry cleanup
@@ -263,7 +265,7 @@
   }
 
   const CONFIG = {
-    version: "0.6.106",
+    version: "0.6.109",
     seed: 847291,
     threeVersion: "0.160.0",
 
@@ -1203,6 +1205,240 @@ const CreatureActorService = (() => {
     report.finishedAt=new Date().toISOString();
     return report;
   }
+  // Builds a temporary BoxGeometry wall in an isolated, empty test region,
+  // publishes it through the same solid-collider array and One World registry
+  // used by gameplay, then verifies that the shared actor movement resolver
+  // cannot pass the wall. Both probe objects are removed in finally.
+  function collisionAcceptanceCheck(spec={}) {
+    const id=String(spec.id||"").trim();
+    if(!id)throw new TypeError("Creature collisionAcceptanceCheck requires a unique test id.");
+    if(!THREE||!scene)throw new Error("Three.js scene is not ready. Wait for the world to finish loading.");
+    const obstacleId=id+":obstacle";
+    const from=Array.isArray(spec.from)&&spec.from.length===3?spec.from.map(Number):[10000,10000,10000];
+    if(!from.every(Number.isFinite))throw new TypeError("Collision test origin must contain three finite numbers.");
+    const actor=new THREE.Group();actor.name=id;actor.position.set(from[0],from[1],from[2]);
+    const report={schema:"kepler-creature-obstacle-collision/1",id,startedAt:new Date().toISOString(),
+      checks:{registered:false,obstacleRegistered:false,obstacleInColliderSet:false,movementResolved:false,collisionBlocked:false,creatureRemoved:false,obstacleRemoved:false},
+      movementTest:"not-run",pass:false,error:null};
+    let actorRegistered=false,obstacleRegistered=false,obstacleAddedToScene=false,obstacleAddedToColliders=false;
+    let obstacle=null,geometry=null,material=null;
+    try {
+      if(list({limit:10000}).some(item=>item&&item.id===id))throw new Error("Creature test id already exists.");
+      if(worldEntities.has(obstacleId))throw new Error("Obstacle test id already exists.");
+      const gravity=queryGravityField(new THREE.Vector3(...from));
+      const up=gravity&&gravity.up?gravity.up.clone().normalize():new THREE.Vector3(0,1,0);
+      let direction=new THREE.Vector3(1,0,0).addScaledVector(up,-up.x);
+      if(direction.lengthSq()<1e-6)direction.set(0,0,1).addScaledVector(up,-up.z);
+      direction.normalize();
+      const side=new THREE.Vector3().crossVectors(direction,up).normalize();
+      const basis=new THREE.Matrix4().makeBasis(direction,up,side);
+      const orientation=new THREE.Quaternion().setFromRotationMatrix(basis);
+      const wallDistance=Math.max(2.5,Number(spec.wallDistanceM)||2.5);
+      const wallThickness=0.35,wallHeight=2.6,wallWidth=4.0;
+      const center=new THREE.Vector3(...from).addScaledVector(direction,wallDistance);
+      geometry=new THREE.BoxGeometry(wallThickness,wallHeight,wallWidth);
+      material=new THREE.MeshBasicMaterial({color:0xff00ff,wireframe:true});
+      obstacle=new THREE.Mesh(geometry,material);obstacle.name=obstacleId;
+      obstacle.position.copy(center);obstacle.quaternion.copy(orientation);
+      obstacle.userData=obstacle.userData||{};obstacle.userData.krSolidCollider=true;
+      obstacle.userData.krAcceptanceObstacle=true;
+      scene.add(obstacle);obstacleAddedToScene=true;
+      obstacle.updateMatrix();obstacle.updateWorldMatrix(true,false);
+      solidColliders.push(obstacle);obstacleAddedToColliders=true;
+      solidCache.delete(obstacle);solidFrame++;solidSpatialFrame=-1;
+      registerPhysicalWorldEntity(obstacle,{id:obstacleId,kind:"solid-collider",solid:true,tags:["acceptance-test","temporary"]});
+      obstacleRegistered=true;report.checks.obstacleRegistered=true;
+      report.checks.obstacleInColliderSet=solidColliders.includes(obstacle);
+      if(!report.checks.obstacleInColliderSet)throw new Error("Temporary obstacle did not enter the shared solid-collider set.");
+      register({id,actor,species:"acceptance-test",ecology:"diagnostic",tags:["diagnostic","temporary"],persistence:"session"});
+      actorRegistered=true;report.checks.registered=true;
+      const target=new THREE.Vector3(...from).addScaledVector(direction,wallDistance+2.5);
+      const movement=resolveStep({from,to:target.toArray(),up:up.toArray(),radius:0.3,height:1.2,skin:0.04,strictOverlap:true,boundaries:false,maxSubstepDistance:0.1});
+      report.movement=movement;
+      report.obstacle={id:obstacleId,center:center.toArray(),direction:direction.toArray(),up:up.toArray(),dimensionsM:[wallThickness,wallHeight,wallWidth]};
+      report.checks.movementResolved=!!movement&&Array.isArray(movement.position)&&movement.position.length===3&&movement.position.every(Number.isFinite);
+      report.checks.collisionBlocked=!!(movement&&movement.blocked);
+      report.movementTest=report.checks.collisionBlocked?"blocked-by-temporary-solid-collider":"movement-passed-through-obstacle";
+      if(!report.checks.movementResolved)throw new Error("Shared movement resolver returned no finite position.");
+      if(!report.checks.collisionBlocked)throw new Error("The movement resolver did not block the temporary solid obstacle.");
+      report.acceptedDistanceM=Math.sqrt(movement.position.reduce((sum,v,i)=>sum+(v-from[i])**2,0));
+      report.requestedDistanceM=Math.sqrt(target.toArray().reduce((sum,v,i)=>sum+(v-from[i])**2,0));
+    } catch(error) { report.error=String(error&&error.message||error); }
+    finally {
+      if(actorRegistered){try{remove(id);}catch(e){report.creatureCleanupError=String(e&&e.message||e);}}
+      report.checks.creatureRemoved=!list({limit:10000}).some(item=>item&&item.id===id);
+      if(obstacleRegistered){try{WorldService.removeEntity(obstacleId);}catch(e){report.obstacleCleanupError=String(e&&e.message||e);}}
+      if(obstacleAddedToColliders){const index=solidColliders.indexOf(obstacle);if(index>=0)solidColliders.splice(index,1);solidCache.delete(obstacle);solidFrame++;solidSpatialFrame=-1;}
+      if(obstacleAddedToScene&&obstacle&&obstacle.parent)obstacle.parent.remove(obstacle);
+      if(geometry)geometry.dispose();if(material)material.dispose();
+      report.checks.obstacleRemoved=!worldEntities.has(obstacleId)&&!solidColliders.includes(obstacle)&&(!obstacle||!obstacle.parent);
+    }
+    report.pass=Object.values(report.checks).every(Boolean)&&!report.error&&!report.creatureCleanupError&&!report.obstacleCleanupError;
+    report.finishedAt=new Date().toISOString();return report;
+  }
+  // Publishes a temporary walkable deck through the existing support query,
+  // then verifies that an externally registered creature can acquire and keep
+  // that support before walking beyond its edge. No simulation loop is added.
+  function supportAcceptanceCheck(spec={}) {
+    const id=String(spec.id||"").trim();
+    if(!id)throw new TypeError("Creature supportAcceptanceCheck requires a unique test id.");
+    if(!THREE||!scene)throw new Error("Three.js scene is not ready. Wait for the world to finish loading.");
+    const surfaceId=id+":surface";
+    const surfaceWorldId="support:"+surfaceId;
+    const from=Array.isArray(spec.from)&&spec.from.length===3?spec.from.map(Number):[10000,10000,10000];
+    if(!from.every(Number.isFinite))throw new TypeError("Support test origin must contain three finite numbers.");
+    const up=new THREE.Vector3(0,1,0);
+    const deckSize=8;
+    const deckY=from[1]-1;
+    const actor=new THREE.Group();actor.name=id;actor.position.set(from[0],from[1],from[2]);
+    const report={schema:"kepler-creature-support-acceptance/1",id,startedAt:new Date().toISOString(),
+      checks:{creatureRegistered:false,surfaceRegistered:false,initialSupportAcquired:false,continuedSupport:true,temporarySupportLostAtEdge:false,creatureRemoved:false,surfaceRemoved:false},
+      supportTest:"not-run",pass:false,error:null};
+    let actorRegistered=false,surfaceRegistered=false,surfaceAddedToScene=false;
+    let geometry=null,material=null,surface=null;
+    try {
+      if(list({limit:10000}).some(item=>item&&item.id===id))throw new Error("Creature test id already exists.");
+      if(worldEntities.has(surfaceWorldId))throw new Error("Support test surface id already exists.");
+      geometry=new THREE.PlaneGeometry(deckSize,deckSize,1,1);
+      material=new THREE.MeshBasicMaterial({color:0x00ffff,wireframe:true,side:THREE.DoubleSide});
+      surface=new THREE.Mesh(geometry,material);surface.name=surfaceId;
+      surface.rotation.x=-Math.PI/2;
+      surface.position.set(from[0],deckY,from[2]);
+      surface.userData=surface.userData||{};
+      surface.userData.krAcceptanceSupport=true;
+      scene.add(surface);surfaceAddedToScene=true;
+      surface.updateMatrix();surface.updateWorldMatrix(true,false);
+      registerWalkableSurface(surface,surfaceId);
+      surfaceRegistered=true;
+      report.checks.surfaceRegistered=walkableSurfaces.includes(surface)&&worldEntities.has(surfaceWorldId);
+      if(!report.checks.surfaceRegistered)throw new Error("Temporary support surface was not published to the shared walkable-surface registry.");
+      register({id,actor,species:"acceptance-test",ecology:"diagnostic",tags:["diagnostic","temporary"],persistence:"session"});
+      actorRegistered=true;report.checks.creatureRegistered=list({limit:10000}).some(item=>item&&item.id===id);
+      if(!report.checks.creatureRegistered)throw new Error("Temporary creature was not visible in One World.");
+      const start=from.slice(),same=start.slice();
+      const initial=resolveStep({from:start,to:same,up:up.toArray(),radius:0.3,height:1.2,support:true,maxRise:0.2,maxDrop:1.5,boundaries:false});
+      report.initialMovement=initial;
+      report.checks.initialSupportAcquired=!!(initial&&initial.support&&initial.support.grounded&&initial.support.supportId===surfaceId);
+      if(!report.checks.initialSupportAcquired)throw new Error("Creature did not acquire the registered temporary walkable surface.");
+      const supportedFrom=initial.position.slice();
+      const supportedTo=[supportedFrom[0]+0.5,supportedFrom[1],supportedFrom[2]];
+      const continued=resolveStep({from:supportedFrom,to:supportedTo,up:up.toArray(),radius:0.3,height:1.2,support:true,maxRise:0.2,maxDrop:0.3,boundaries:false});
+      report.continuedMovement=continued;
+      report.checks.continuedSupport=!!(continued&&continued.support&&continued.support.grounded&&continued.support.supportId===surfaceId);
+      if(!report.checks.continuedSupport)throw new Error("Creature did not retain the same support surface during a short grounded move.");
+      const edgeFrom=continued.position.slice();
+      const edgeTo=[from[0]+deckSize+2,edgeFrom[1],from[2]];
+      const edge=resolveStep({from:edgeFrom,to:edgeTo,up:up.toArray(),radius:0.3,height:1.2,support:true,maxRise:0.05,maxDrop:0.05,boundaries:false});
+      report.edgeMovement=edge;
+      report.checks.temporarySupportLostAtEdge=!(edge&&edge.support&&edge.support.supportId===surfaceId);
+      report.supportSurface={id:surfaceId,worldEntityId:surfaceWorldId,center:[from[0],deckY,from[2]],dimensionsM:[deckSize,deckSize],edgeTarget:edgeTo};
+      report.supportTest=report.checks.temporarySupportLostAtEdge?"support-acquired-maintained-and-left-at-edge":"temporary-support-still-reported-beyond-edge";
+      if(!report.checks.temporarySupportLostAtEdge)throw new Error("The support query still reports the temporary deck after the creature moved beyond its edge.");
+    } catch(error) { report.error=String(error&&error.message||error); }
+    finally {
+      if(actorRegistered){try{remove(id);}catch(e){report.creatureCleanupError=String(e&&e.message||e);}}
+      report.checks.creatureRemoved=!list({limit:10000}).some(item=>item&&item.id===id);
+      if(surfaceRegistered){try{WorldService.removeEntity(surfaceWorldId);}catch(e){report.surfaceCleanupError=String(e&&e.message||e);}}
+      if(surface&&surface.userData&&surface.userData.krWalkableSurface){
+        const index=walkableSurfaces.indexOf(surface);if(index>=0)walkableSurfaces.splice(index,1);
+      }
+      if(surfaceAddedToScene&&surface&&surface.parent)surface.parent.remove(surface);
+      if(geometry)geometry.dispose();if(material)material.dispose();
+      report.checks.surfaceRemoved=!worldEntities.has(surfaceWorldId)&&!walkableSurfaces.includes(surface)&&(!surface||!surface.parent);
+    }
+    report.pass=Object.values(report.checks).every(Boolean)&&!report.error&&!report.creatureCleanupError&&!report.surfaceCleanupError;
+    report.finishedAt=new Date().toISOString();return report;
+  }
+  // Verifies that an externally registered creature is carried by a translating
+  // support using the same support-frame functions used by the built-in explorer.
+  // This is a bounded diagnostic only: it adds no runtime tick or parallel physics.
+  function movingSupportAcceptanceCheck(spec={}) {
+    const id=String(spec.id||"").trim();
+    if(!id)throw new TypeError("Creature movingSupportAcceptanceCheck requires a unique test id.");
+    if(!THREE||!scene)throw new Error("Three.js scene is not ready. Wait for the world to finish loading.");
+    const surfaceId=id+":moving-surface";
+    const surfaceWorldId="support:"+surfaceId;
+    const from=Array.isArray(spec.from)&&spec.from.length===3?spec.from.map(Number):[10000,10000,10000];
+    if(!from.every(Number.isFinite))throw new TypeError("Moving-support test origin must contain three finite numbers.");
+    const displacement=Number.isFinite(Number(spec.displacementM))?THREE.MathUtils.clamp(Number(spec.displacementM),0.25,3):1.25;
+    const up=new THREE.Vector3(0,1,0);
+    const actor=new THREE.Group();actor.name=id;
+    const report={schema:"kepler-creature-moving-support-acceptance/1",id,startedAt:new Date().toISOString(),
+      requestedPlatformTranslationM:displacement,
+      checks:{creatureRegistered:false,surfaceRegistered:false,initialSupportAcquired:false,supportFrameCaptured:false,
+        platformMoved:false,actorCarried:false,relativeOffsetPreserved:false,supportRetainedAfterCarry:false,
+        creatureRemoved:false,surfaceRemoved:false},
+      supportTest:"not-run",pass:false,error:null};
+    let actorRegistered=false,surfaceRegistered=false,surfaceAddedToScene=false;
+    let geometry=null,material=null,surface=null;
+    try {
+      if(list({limit:10000}).some(item=>item&&item.id===id))throw new Error("Creature test id already exists.");
+      if(worldEntities.has(surfaceWorldId))throw new Error("Moving-support test surface id already exists.");
+      geometry=new THREE.PlaneGeometry(8,8,1,1);
+      material=new THREE.MeshBasicMaterial({color:0xffaa00,wireframe:true,side:THREE.DoubleSide});
+      surface=new THREE.Mesh(geometry,material);surface.name=surfaceId;
+      surface.rotation.x=-Math.PI/2;
+      surface.position.set(from[0],from[1]-1,from[2]);
+      surface.userData=surface.userData||{};surface.userData.krAcceptanceSupport=true;
+      scene.add(surface);surfaceAddedToScene=true;
+      surface.updateMatrix();surface.updateWorldMatrix(true,false);
+      registerWalkableSurface(surface,surfaceId);surfaceRegistered=true;
+      report.checks.surfaceRegistered=walkableSurfaces.includes(surface)&&worldEntities.has(surfaceWorldId);
+      if(!report.checks.surfaceRegistered)throw new Error("Temporary moving support was not published to the shared support registry.");
+      actor.position.set(from[0],from[1],from[2]);
+      scene.add(actor);
+      register({id,actor,species:"acceptance-test",ecology:"diagnostic",tags:["diagnostic","temporary","moving-support"],persistence:"session"});
+      actorRegistered=true;
+      report.checks.creatureRegistered=list({limit:10000}).some(item=>item&&item.id===id);
+      if(!report.checks.creatureRegistered)throw new Error("Temporary creature was not visible in One World.");
+      const initial=resolveStep({from,to:from,up:up.toArray(),radius:0.3,height:1.2,support:true,maxRise:0.2,maxDrop:1.5,boundaries:false});
+      report.initialMovement=initial;
+      report.checks.initialSupportAcquired=!!(initial&&initial.support&&initial.support.grounded&&initial.support.supportId===surfaceId);
+      if(!report.checks.initialSupportAcquired)throw new Error("Creature did not acquire the temporary moving platform.");
+      actor.position.fromArray(initial.position);actor.updateMatrix();actor.updateWorldMatrix(true,false);
+      const supportFrame=captureSupportFrame(surface);
+      report.checks.supportFrameCaptured=!!(supportFrame&&supportFrame.valid&&supportFrame.worldMatrix&&supportFrame.worldMatrix.isMatrix4);
+      if(!report.checks.supportFrameCaptured)throw new Error("Shared support frame could not be captured.");
+      const beforeWorld=actor.getWorldPosition(new THREE.Vector3());
+      const beforeLocal=surface.worldToLocal(beforeWorld.clone());
+      report.before={actorWorld:beforeWorld.toArray(),actorSupportLocal:beforeLocal.toArray(),
+        platformWorld:surface.getWorldPosition(new THREE.Vector3()).toArray()};
+      surface.position.x+=displacement;surface.updateMatrix();surface.updateWorldMatrix(true,false);
+      const platformAfter=surface.getWorldPosition(new THREE.Vector3());
+      report.checks.platformMoved=Math.abs(platformAfter.x-report.before.platformWorld[0]-displacement)<0.001;
+      if(!report.checks.platformMoved)throw new Error("Temporary platform did not move by the requested world-space translation.");
+      const carry=carryActorWithSupport(actor,supportFrame,{up});
+      report.carry=carry;
+      const afterWorld=actor.getWorldPosition(new THREE.Vector3());
+      const afterLocal=surface.worldToLocal(afterWorld.clone());
+      report.after={actorWorld:afterWorld.toArray(),actorSupportLocal:afterLocal.toArray(),
+        platformWorld:platformAfter.toArray()};
+      const actualDelta=afterWorld.clone().sub(beforeWorld);
+      report.actorDisplacementM=actualDelta.toArray();
+      report.checks.actorCarried=!!(carry&&carry.carried)&&Math.abs(actualDelta.x-displacement)<0.002&&Math.abs(actualDelta.y)<0.002&&Math.abs(actualDelta.z)<0.002;
+      report.checks.relativeOffsetPreserved=beforeLocal.distanceTo(afterLocal)<0.002;
+      if(!report.checks.actorCarried)throw new Error("Shared carryActorWithSupport did not carry the creature by the platform translation.");
+      if(!report.checks.relativeOffsetPreserved)throw new Error("Creature's platform-local position changed during support carry.");
+      const afterSupport=ActorSupportQueryService.sampleFootSupport(afterWorld,up,{maxRise:0.25,maxDrop:0.25,preferredSupportObject:surface});
+      report.afterSupport=afterSupport?{grounded:!!afterSupport.grounded,supportId:afterSupport.supportId||null,
+        position:afterSupport.position.toArray(),slopeDegrees:afterSupport.slopeDegrees}:null;
+      report.checks.supportRetainedAfterCarry=!!(afterSupport&&afterSupport.grounded&&afterSupport.supportObject===surface&&afterSupport.supportId===surfaceId);
+      if(!report.checks.supportRetainedAfterCarry)throw new Error("Creature was carried, but the shared support query did not confirm the same platform afterward.");
+      report.supportTest="platform-translated-and-creature-carried-with-relative-offset-preserved";
+    } catch(error) { report.error=String(error&&error.message||error); }
+    finally {
+      if(actorRegistered){try{remove(id);}catch(e){report.creatureCleanupError=String(e&&e.message||e);}}
+      if(actor.parent)actor.parent.remove(actor);
+      report.checks.creatureRemoved=!list({limit:10000}).some(item=>item&&item.id===id)&&!PhysicalBodyRegistryService.list().some(item=>item.id===id);
+      if(surfaceRegistered){try{WorldService.removeEntity(surfaceWorldId);}catch(e){report.surfaceCleanupError=String(e&&e.message||e);}}
+      if(surface){const index=walkableSurfaces.indexOf(surface);if(index>=0)walkableSurfaces.splice(index,1);}
+      if(surfaceAddedToScene&&surface&&surface.parent)surface.parent.remove(surface);
+      if(geometry)geometry.dispose();if(material)material.dispose();
+      report.checks.surfaceRemoved=!worldEntities.has(surfaceWorldId)&&!walkableSurfaces.includes(surface)&&(!surface||!surface.parent);
+    }
+    report.pass=Object.values(report.checks).every(Boolean)&&!report.error&&!report.creatureCleanupError&&!report.surfaceCleanupError;
+    report.finishedAt=new Date().toISOString();return report;
+  }
   function describe() {
     return {
       schema:"kepler-creature-actors/1",
@@ -1211,11 +1447,12 @@ const CreatureActorService = (() => {
       observation:"observe({actor,up?,forward?,radius?,height?,lookAhead?,includeSupport?,limit?})",
       movement:"resolveStep({from,to,up?,radius?,height?,support?,maxRise?,maxDrop?,exclude?,boundaries?})",
       lifecycle:["register","remove","list","acceptanceCheck"],
+      acceptance:["acceptanceCheck","collisionAcceptanceCheck","supportAcceptanceCheck","movingSupportAcceptanceCheck"],
       authority:"One World identity and physical-body registry; ActorPhysicsService for observations and collision-resolved movement",
       note:"This bridge supplies shared physical integration, not autonomous AI, animation, needs simulation, or species behavior. acceptanceCheck({id,actor?,observation?,movement?}) creates an internal temporary Three.js Group when actor is omitted, performs a lifecycle probe, and removes its registry entry in finally."
     };
   }
-  return Object.freeze({register,remove,list,observe,resolveStep,acceptanceCheck,describe});
+  return Object.freeze({register,remove,list,observe,resolveStep,acceptanceCheck,collisionAcceptanceCheck,supportAcceptanceCheck,movingSupportAcceptanceCheck,describe});
 })();
 const FaunaWorldPublicationService = (() => {
   function publish(creature) {
