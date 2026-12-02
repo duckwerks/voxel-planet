@@ -10,7 +10,7 @@
   // Renderer: Three.js r160 / WebGL
   //
   // FEATURES
-  // - v0.6.128: Adds bounded NPC vehicle tasks with destination, progress, arrival, failure, and cancellation state
+  // - v0.6.128: Publishes the existing bounded NPC vehicle task methods on the public Winged Space Semi API
   // - v0.6.126: Adds explicit route interruption safety acceptance and human-controller handoff coverage
   // - v0.6.126: Adds multi-waypoint route progress telemetry and turn-in-place cornering for NPC semi navigation
   // - v0.6.124: Adds bounded NPC waypoint driving through the shared semi command API and collision resolver
@@ -281,7 +281,7 @@
   }
 
   const CONFIG = {
-    version: "0.6.118",
+    version: "0.6.128",
     seed: 847291,
     threeVersion: "0.160.0",
 
