@@ -10499,8 +10499,12 @@ const KineticFieldFlightService = (() => {
       try {
         root.updateWorldMatrix(true, false);
         const local = root.worldToLocal(pos.clone());
-        const enterY = kineticStationCapture ? 22 : 14;
-        if (local.y >= 3.2 && local.y <= enterY && Math.abs(local.x) < 180 && Math.abs(local.z) < 200) {
+        const isSolarCommons = root === solarHabitatStation;
+        const enterY = kineticStationCapture ? (isSolarCommons ? 12 : 22) : (isSolarCommons ? 9 : 14);
+        const insideCapture = isSolarCommons
+          ? (local.x >= 46 && local.x <= 162 && local.z >= -52 && local.z <= 190)
+          : (Math.abs(local.x) < 180 && Math.abs(local.z) < 200);
+        if (local.y >= 3.2 && local.y <= enterY && insideCapture) {
           const up = new THREE.Vector3(0, 1, 0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())).normalize();
           return { up, magnitude: 9.8, root };
         }
@@ -10546,7 +10550,9 @@ const KineticFieldFlightService = (() => {
 
     // Locomotion action layer: prefer merged controlFrameIntent (human+agent).
     const fi = (typeof controlFrameIntent === "object" && controlFrameIntent) ? controlFrameIntent : null;
-    const yawInput = THREE.MathUtils.clamp(fi ? fi.turn : (touchFlightYaw + (keys.a ? 1 : 0) - (keys.d ? 1 : 0)), -1, 1);
+    // Public intent convention is +1 = right. Positive Three.js rotation
+    // around local up turns the -Z nose left, so invert only the merged intent.
+    const yawInput = THREE.MathUtils.clamp(fi ? -fi.turn : (touchFlightYaw + (keys.a ? 1 : 0) - (keys.d ? 1 : 0)), -1, 1);
     const pitchInput = THREE.MathUtils.clamp(fi ? fi.pitch : (touchFlightPitch + (keys.w ? 1 : 0) - (keys.s ? 1 : 0)), -1, 1);
 
     if (yawInput) {
@@ -10564,7 +10570,9 @@ const KineticFieldFlightService = (() => {
     // Near-body / deck horizon assist: slerp attitude so body up eases toward gravity up
     const nearestAlt = Math.max(0, Math.min(haven.altitude, luna.altitude));
     let assist = 0;
-    if (stationDeck) assist = 0.85;
+    // Station gravity should guide landing/support without forcibly flipping
+    // the pilot's flight attitude during an approach.
+    if (stationDeck) assist = 0.18;
     else if (nearestAlt < ASSIST_ALT) {
       assist = THREE.MathUtils.clamp(1 - nearestAlt / ASSIST_ALT, 0, 1);
       assist = assist * assist; // ease-in near surface
@@ -12155,7 +12163,7 @@ const VehicleIntentRoutingService = Object.freeze({
     if (mode === "jetpack") {
       return {
         forward: clampUnit(touchFlightThrust),
-        turn: clampUnit(b(keys.a) - b(keys.d) - touchFlightYaw),
+        turn: clampUnit(b(keys.d) - b(keys.a) - touchFlightYaw),
         strafe: clampUnit(b(keys.arrowright) - b(keys.arrowleft) + touchFlightStrafe),
         pitch: clampUnit(b(keys.w) - b(keys.s) + touchFlightPitch),
         lookX: clampUnit(lookInputX), lookY: clampUnit(lookInputY),
