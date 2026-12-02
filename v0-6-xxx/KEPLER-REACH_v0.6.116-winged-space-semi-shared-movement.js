@@ -1225,7 +1225,7 @@ const WingedSpaceSemiMovementService = (() => {
       Object.freeze([0,0,8.5])
     ])
   });
-  const stats = {frames:0,resolverFrames:0,resolverCalls:0,blockedFrames:0,boundaryFrames:0,last:null,lastIntent:null,lastController:null};
+  const stats = {frames:0,resolverFrames:0,resolverCalls:0,blockedFrames:0,boundaryFrames:0,translationMeters:0,last:null,lastIntent:null,lastController:null};
   const command = {intent:{forward:0,turn:0,strafe:0},controller:null,by:null,expiresAt:0};
   const clamp = value => Math.max(-1,Math.min(1,Number(value)||0));
   const controllers = new Set(["human","npc","script","llm-agent"]);
@@ -1327,6 +1327,7 @@ const WingedSpaceSemiMovementService = (() => {
     const resolvedWorld=fromWorld.clone().add(chosenDelta||new THREE.Vector3());
     truck.parent.updateWorldMatrix(true,false);
     truck.position.copy(truck.parent.worldToLocal(resolvedWorld));
+    stats.translationMeters+=resolvedWorld.distanceTo(fromWorld);
     if(anyBlocked)stats.blockedFrames++;
     if(anyBoundary)stats.boundaryFrames++;
     stats.last={moving:true,requested:requestedWorld.toArray(),resolved:resolvedWorld.toArray(),
@@ -1343,7 +1344,8 @@ const WingedSpaceSemiMovementService = (() => {
         controllableRegistered:registered,sharedMovementAvailable:typeof PhysicalActorMovementService.resolveStep==="function",
         adapterAvailable:true,collisionProfileAvailable:collisionProfile.localProbeOffsets.length===5,
         zeroDistanceProbeAvailable:false,liveMovementObserved:stats.resolverFrames>0,
-        resolverFramesObserved:stats.resolverFrames>0,intentStopped:!active()},
+        resolverFramesObserved:stats.resolverFrames>0,fiveProbeMovementObserved:stats.resolverFrames>0&&stats.resolverCalls>=stats.resolverFrames*5,
+        translationObserved:stats.translationMeters>0.1,intentStopped:!active()},
       vehicle:observe(),movementStats:{...stats,last:stats.last?{...stats.last}:null},
       scope:"live shared-resolver movement adapter, five-point heavy-hauler collision profile, and controller intent API; no boarding UI or autonomous navigation",
       notImplemented:["physical human boarding and keyboard driving","NPC behavior or route planning","autonomous navigation","deliberate obstacle-contact acceptance"],
