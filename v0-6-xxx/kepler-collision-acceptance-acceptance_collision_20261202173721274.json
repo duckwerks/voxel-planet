@@ -1,0 +1,74 @@
+{
+  "schema": "kepler-creature-obstacle-collision/1",
+  "id": "acceptance:collision:20261202173721274",
+  "startedAt": "2026-12-02T17:37:21.302Z",
+  "checks": {
+    "registered": true,
+    "obstacleRegistered": true,
+    "obstacleInColliderSet": true,
+    "movementResolved": true,
+    "collisionBlocked": true,
+    "creatureRemoved": true,
+    "obstacleRemoved": true
+  },
+  "movementTest": "blocked-by-temporary-solid-collider",
+  "pass": true,
+  "error": null,
+  "movement": {
+    "position": [
+      10002.28478535157,
+      10000,
+      10000
+    ],
+    "requested": [
+      10005,
+      10000,
+      10000
+    ],
+    "resolved": [
+      10002.28478535157,
+      10000,
+      10000
+    ],
+    "blocked": true,
+    "boundaryAdjusted": false,
+    "gravity": null,
+    "support": null,
+    "profile": {
+      "radiusM": 0.3,
+      "heightM": 1.2
+    }
+  },
+  "obstacle": {
+    "id": "acceptance:collision:20261202173721274:obstacle",
+    "center": [
+      10002.5,
+      10000,
+      10000
+    ],
+    "direction": [
+      1,
+      0,
+      0
+    ],
+    "up": [
+      0,
+      1,
+      0
+    ],
+    "dimensionsM": [
+      0.35,
+      2.6,
+      4
+    ]
+  },
+  "acceptedDistanceM": 2.284785351570463,
+  "requestedDistanceM": 5,
+  "finishedAt": "2026-12-02T17:37:21.320Z",
+  "consoleRun": {
+    "scriptVersion": "0.6.107",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36",
+    "savedAt": "2026-12-02T17:37:21.320Z"
+  },
+  "savedToLocalStorage": true
+}

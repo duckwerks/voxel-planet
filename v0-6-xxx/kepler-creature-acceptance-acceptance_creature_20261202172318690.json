@@ -1,0 +1,181 @@
+{
+  "schema": "kepler-creature-lifecycle-acceptance/1",
+  "id": "acceptance:creature:20261202172318690",
+  "startedAt": "2026-12-02T17:23:18.703Z",
+  "checks": {
+    "registered": true,
+    "visibleInOneWorld": true,
+    "observationAvailable": true,
+    "movementResolved": true,
+    "collisionBlocked": false,
+    "removedFromOneWorld": true
+  },
+  "movementTest": "resolved; obstacle-blocking assertion not requested",
+  "pass": true,
+  "error": null,
+  "observation": {
+    "position": [
+      0,
+      0,
+      0
+    ],
+    "up": [
+      -0.012290655047018624,
+      0,
+      0.9999244670466441
+    ],
+    "forward": [
+      0,
+      0,
+      1
+    ],
+    "gravity": {
+      "fieldId": "haven-surface",
+      "kind": "radial",
+      "magnitudeMS2": 0.2756544760465307,
+      "vectorMS2": [
+        0.003387974077254567,
+        0,
+        -0.2756336550498491
+      ],
+      "altitudeM": 545.8782036863676
+    },
+    "support": null,
+    "obstacle": null,
+    "boundaries": [
+      {
+        "id": "solar-commons-geodome-shell",
+        "distanceM": 1272.9230364209652,
+        "radiusM": 29.15,
+        "signedDistanceM": -1243.7730364209651,
+        "inside": false,
+        "near": false,
+        "normalLocal": [
+          0.08907908652181434,
+          -0.1460418223891122,
+          0.9852597132014007
+        ]
+      }
+    ],
+    "nearby": {
+      "revision": 1151,
+      "solids": [],
+      "supports": [],
+      "terrain": [],
+      "structures": [],
+      "actors": [
+        {
+          "id": "acceptance:creature:20261202172318690",
+          "name": "acceptance:creature:20261202172318690",
+          "kind": "fauna",
+          "representation": "three-object3d",
+          "owner": null,
+          "persistence": "session",
+          "lifecycle": "active",
+          "parentId": null,
+          "objectUuid": "d4ca951a-acd8-41c1-aad9-572edab66982",
+          "instanceId": null,
+          "localPosition": null,
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "quaternion": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "localPosition": [
+              0,
+              0,
+              0
+            ],
+            "coordinateSpace": "world"
+          },
+          "physical": {
+            "massKg": 1,
+            "densityKgM3": 980,
+            "structuralStrength": 0.6,
+            "material": "living-organism"
+          },
+          "tags": [
+            "actor",
+            "living-actor",
+            "fauna",
+            "acceptance-test",
+            "diagnostic",
+            "temporary"
+          ],
+          "state": {
+            "alive": true,
+            "controller": "autonomous"
+          },
+          "metadata": {
+            "species": "acceptance-test",
+            "ecology": "diagnostic"
+          },
+          "createdAt": 1796232198707,
+          "updatedAt": 1796232198707,
+          "distance": 0
+        }
+      ],
+      "terrainSamples": [],
+      "gravityFields": [],
+      "boundaries": []
+    },
+    "probe": {
+      "radiusM": 0.45,
+      "heightM": 2,
+      "lookAheadM": 3
+    }
+  },
+  "movement": {
+    "position": [
+      0,
+      0,
+      0
+    ],
+    "requested": [
+      0,
+      0,
+      0
+    ],
+    "resolved": [
+      0,
+      0,
+      0
+    ],
+    "blocked": false,
+    "boundaryAdjusted": false,
+    "gravity": {
+      "fieldId": "haven-surface",
+      "magnitudeMS2": 0.2756544760465307,
+      "up": [
+        -0.012290655047018624,
+        0,
+        0.9999244670466441
+      ]
+    },
+    "support": null,
+    "profile": {
+      "radiusM": 0.3,
+      "heightM": 1.2
+    }
+  },
+  "finishedAt": "2026-12-02T17:23:18.747Z",
+  "consoleRun": {
+    "scriptVersion": "0.6.106",
+    "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36",
+    "collisionBlockingTest": "NOT TESTED",
+    "savedAt": "2026-12-02T17:23:18.747Z"
+  },
+  "savedToLocalStorage": true
+}
