@@ -12574,7 +12574,7 @@ const KineticFieldFlightService = (() => {
         // body. The shared solver owns contact and sliding; this is not a
         // detailed oriented-hull collision model.
         radius:2.7,height:5.4,skin:0.18,maxSubstepDistance:0.45,
-        exclude:[ship],boundaries:true,support:false
+        exclude:[ship],boundaries:true,support:false,strictOverlap:true
       });
       if(!resolved||!Array.isArray(resolved.position)||resolved.position.length!==3||
         !resolved.position.every(Number.isFinite))throw new Error("Shared movement solver returned an invalid Space RV position.");
@@ -12589,7 +12589,7 @@ const KineticFieldFlightService = (() => {
         resolvedDistanceM:Number(fromWorld.distanceTo(resolvedWorld).toFixed(4)),
         blocked:!!resolved.blocked,boundaryAdjusted:!!resolved.boundaryAdjusted,
         gravityField:resolved.gravity&&resolved.gravity.fieldId||null,
-        gravityMagnitudeMS2:resolved.gravity&&Number(resolved.gravity.magnitude)||0,
+        gravityMagnitudeMS2:resolved.gravity&&Number(resolved.gravity.magnitudeMS2)||0,
         up:movementUp.toArray(),position:resolvedWorld.toArray(),error:null
       };
       // Preserve the established analytic hull-clearance rule after shared
