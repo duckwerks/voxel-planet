@@ -1575,7 +1575,7 @@ const CreatureActorService = (() => {
       if(!report.checks.creatureRegistered)throw new Error("Temporary creature was not visible in One World.");
       let allMovement=true,allSupport=true,allOrientation=true,allSmooth=true;
       let maxOrientationStepDegrees=0,maxUpTrackingErrorDegrees=0,maxTerrainSlopeDegrees=0;
-      let maxTerrainNormalVsGravityDegrees=0,maxGravityVsRadialDegrees=0,firstUp=null,lastUp=null;
+      let maxTerrainNormalVsGravityDegrees=0,maxGravityVsRadialDegrees=0,terrainNormalSamples=0,gravitySamples=0,firstUp=null,lastUp=null;
       for(let index=1;index<=stepCount;index++){
         const direction=localDirection.clone().applyAxisAngle(axis,stepArcM*index/radius).normalize();
         const probe=planetWorld.localToWorld(direction.clone().multiplyScalar(radius+20));
@@ -1612,8 +1612,8 @@ const CreatureActorService = (() => {
         maxTerrainSlopeDegrees=Math.max(maxTerrainSlopeDegrees,Number(target.slopeDegrees)||0);
         const terrainVsGravity=target.terrainNormal&&gravityUp?THREE.MathUtils.radToDeg(target.terrainNormal.angleTo(gravityUp)):null;
         const gravityVsRadial=gravityUp?THREE.MathUtils.radToDeg(gravityUp.angleTo(nextUp)):null;
-        if(terrainVsGravity!==null)maxTerrainNormalVsGravityDegrees=Math.max(maxTerrainNormalVsGravityDegrees,terrainVsGravity);
-        if(gravityVsRadial!==null)maxGravityVsRadialDegrees=Math.max(maxGravityVsRadialDegrees,gravityVsRadial);
+        if(terrainVsGravity!==null){terrainNormalSamples++;maxTerrainNormalVsGravityDegrees=Math.max(maxTerrainNormalVsGravityDegrees,terrainVsGravity);}
+        if(gravityVsRadial!==null){gravitySamples++;maxGravityVsRadialDegrees=Math.max(maxGravityVsRadialDegrees,gravityVsRadial);}
         if(firstUp===null)firstUp=nextUp.toArray();lastUp=nextUp.toArray();
         report.steps.push({index,arcMetres:stepArcM*index,supportAcquired:true,movementResolved:moved,
           grounded:supportOk,supportId:supportNow&&supportNow.supportId||null,position:actorWorldPosition.toArray(),
@@ -1630,17 +1630,19 @@ const CreatureActorService = (() => {
       report.checks.radialUpChanged=!!(firstUp&&lastUp&&new THREE.Vector3(...firstUp).angleTo(new THREE.Vector3(...lastUp))>THREE.MathUtils.degToRad(0.1));
       report.checks.orientationTrackedRadialUp=allOrientation;
       report.checks.orientationChangedSmoothly=allSmooth;
-      report.checks.gravityAndTerrainNormalsDistinguished=maxTerrainNormalVsGravityDegrees>=0;
+      report.checks.gravityAndTerrainNormalsDistinguished=terrainNormalSamples===stepCount&&gravitySamples===stepCount;
       report.metrics={totalArcM,completedSteps:report.steps.length,
         radialUpChangeDegrees:firstUp&&lastUp?THREE.MathUtils.radToDeg(new THREE.Vector3(...firstUp).angleTo(new THREE.Vector3(...lastUp))):null,
         maxOrientationStepDegrees:Number(maxOrientationStepDegrees.toFixed(5)),
         maxActorUpTrackingErrorDegrees:Number(maxUpTrackingErrorDegrees.toFixed(5)),
         maxTerrainSlopeDegrees:Number(maxTerrainSlopeDegrees.toFixed(5)),
         maxTerrainNormalVsGravityDegrees:Number(maxTerrainNormalVsGravityDegrees.toFixed(5)),
+        terrainNormalSamples,gravitySamples,
         maxGravityUpVsRadialDegrees:Number(maxGravityVsRadialDegrees.toFixed(5))};
       if(!report.checks.radialUpChanged)throw new Error("Radial up did not change measurably along the planetary arc.");
       if(!allOrientation)throw new Error("Actor orientation did not track radial up within 0.1 degrees.");
       if(!allSmooth)throw new Error("Actor orientation changed by more than 5 degrees in a 5 metre step.");
+      if(!report.checks.gravityAndTerrainNormalsDistinguished)throw new Error("Terrain-normal or gravity-up diagnostics were unavailable for one or more walk steps.");
       if(maxGravityVsRadialDegrees>0.25)throw new Error("Gravity-up diverged from sampled planetary radial-up.");
       const finalPosition=actor.getWorldPosition(new THREE.Vector3());
       const departure=finalPosition.clone().addScaledVector(currentUp,4);
