@@ -943,7 +943,7 @@ const VehicleCapabilityService = Object.freeze({
        boardHint:"Approach within 15 m to board; walk to the helm to take control."},
       {id:"haven-personal-watercraft",name:"Personal Watercraft",object:maritimeJetski,boardAction:"maritime_action",exitAction:"maritime_action",
        boardRange:12,boardAvailable:()=>onFoot&&!maritimeDriving,exitAvailable:()=>maritimeDriving&&maritimeDrivingType==="jetski",
-       boardHint:"Approach within 12 m on foot to ride."}
+       boardHint:"Approach within 12 m on foot to ride."},
        {id:"winged-space-semi",name:"Winged Space Semi",object:scene&&scene.getObjectByName("KR_WINGED_SPACE_SEMI"),boardAction:"winged_space_semi_toggle",exitAction:"winged_space_semi_toggle",boardRange:24,boardAvailable:()=>onFoot&&!buggyMode&&!playerInSpaceFlight&&!wingedSpaceSemiMode&&!WingedSpaceSemiMovementService.occupant(),exitAvailable:()=>wingedSpaceSemiMode,boardHint:"Approach within 24 m on foot to drive the Winged Space Semi."}
     ];
     return specs.filter(s=>s.object).map(s=>{
