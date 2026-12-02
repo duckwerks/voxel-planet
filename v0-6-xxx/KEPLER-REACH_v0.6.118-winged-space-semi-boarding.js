@@ -2038,7 +2038,6 @@ const FaunaWorldPublicationService = (() => {
   let landingButton = null;
   let disembarkButton = null;
   let boardShipButton = null;
-  let wingedSpaceSemiInteractButton = null;
   let playerAvatar = null;
   let playerSeatedInShip = false;
   let havenBuggy = null, buggyMode = false, buggyInteractButton = null;
