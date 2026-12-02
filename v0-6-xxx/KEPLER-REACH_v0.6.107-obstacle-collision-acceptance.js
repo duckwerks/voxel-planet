@@ -3,13 +3,14 @@
   "use strict";
 
   // ============================================================
-  // KEPLER REACH 0.6.106
+  // KEPLER REACH 0.6.107
   // Procedural 3D Universe for CyTube
   //
   // Author: Elwood Edwards
   // Renderer: Three.js r160 / WebGL
   //
   // FEATURES
+  // - v0.6.107: Adds a temporary real-scene solid-collider acceptance probe for creature movement blocking and guaranteed cleanup
   // - v0.6.106: Creates the temporary Three.js test actor inside the game script's private scope; Kiwi console no longer assumes window.THREE exists
   // - v0.6.105: Exposes CreatureActorService.acceptanceCheck publicly; adds Kiwi-console lifecycle probe workflow with JSON download and localStorage report backup
   // - v0.6.104: Adds a bounded Creature Actor Lifecycle acceptanceCheck that exercises registration, shared-world visibility, observation, collision-resolved movement, and guaranteed registry cleanup
