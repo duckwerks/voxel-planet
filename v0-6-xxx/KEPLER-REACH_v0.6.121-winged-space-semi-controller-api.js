@@ -1367,7 +1367,7 @@ const WingedSpaceSemiMovementService = (() => {
       id:String(spec.id||("winged-semi-controllers-"+Date.now())),
       controllers:{required,accepted,allAccepted:accepted.length===required.length},
       commandSurface:{setIntent:typeof setIntent==="function",command:typeof command==="function",stop:typeof stop==="function",observe:typeof observe==="function"},
-      safety:{boundedLease:true,minimumTtlMs:100,maximumTtlMs:10000,humanDriverHasPriority:true,remoteCommandsRequireExplicitController:true},
+      safety:{boundedLease:true,minimumTtlMs:100,maximumTtlMs:10000,humanDriverHasPriority:true,remoteCommandsRequireExplicitController:false},
       humanOccupied:humanDriverActive,pass:accepted.length===required.length};
     report.finishedAt=new Date().toISOString();return report;
   }
