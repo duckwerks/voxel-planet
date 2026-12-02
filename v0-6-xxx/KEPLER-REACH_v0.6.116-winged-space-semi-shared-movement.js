@@ -1230,7 +1230,15 @@ const WingedSpaceSemiMovementService = (() => {
   const clamp = value => Math.max(-1,Math.min(1,Number(value)||0));
   const controllers = new Set(["human","npc","script","llm-agent"]);
   function object(){return scene&&scene.getObjectByName?scene.getObjectByName("KR_WINGED_SPACE_SEMI"):null;}
-  function active(){return performance.now()<command.expiresAt&&(Math.abs(command.intent.forward)+Math.abs(command.intent.turn)+Math.abs(command.intent.strafe)>1e-5);}
+  function active(){
+    const now=performance.now();
+    if(command.expiresAt&&now>=command.expiresAt){
+      command.intent={forward:0,turn:0,strafe:0};command.controller=null;command.by=null;command.expiresAt=0;
+      stats.lastIntent={forward:0,turn:0,strafe:0};stats.lastController=null;
+      return false;
+    }
+    return now<command.expiresAt&&(Math.abs(command.intent.forward)+Math.abs(command.intent.turn)+Math.abs(command.intent.strafe)>1e-5);
+  }
   function clearIntent(){
     command.intent={forward:0,turn:0,strafe:0};command.controller=null;command.by=null;command.expiresAt=0;
     stats.lastIntent={forward:0,turn:0,strafe:0};stats.lastController=null;
