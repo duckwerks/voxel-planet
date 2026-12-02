@@ -10,7 +10,8 @@
   // Renderer: Three.js r160 / WebGL
   //
   // FEATURES
-  // - v0.6.109: Adds an external-creature moving-support carry acceptance probe using the existing captured support-frame transform service\n  // - v0.6.109: Adds a temporary walkable-surface support acceptance probe for external creatures, including stable support, edge departure, and guaranteed cleanup
+  // - v0.6.109: Adds an external-creature moving-support carry acceptance probe using the existing captured support-frame transform service
+  // - v0.6.108: Adds a temporary walkable-surface support acceptance probe for external creatures, including stable support, edge departure, and guaranteed cleanup
   // - v0.6.107: Adds a temporary real-scene solid-collider acceptance probe for creature movement blocking and guaranteed cleanup
   // - v0.6.106: Creates the temporary Three.js test actor inside the game script's private scope; Kiwi console no longer assumes window.THREE exists
   // - v0.6.105: Exposes CreatureActorService.acceptanceCheck publicly; adds Kiwi-console lifecycle probe workflow with JSON download and localStorage report backup
