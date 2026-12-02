@@ -12764,13 +12764,7 @@ const KineticFieldFlightService = (() => {
           // The semi has its own short-lived shared-intent command stream. Run its
           // physics adapter directly in the main frame loop so its scheduling does
           // not depend on whichever actor currently wins controllable arbitration.
-          try { WingedSpaceSemiMovementService.update(delta); }
-          catch (semiMovementError) {
-            if (!WingedSpaceSemiMovementService._frameErrorLogged) {
-              WingedSpaceSemiMovementService._frameErrorLogged = true;
-              console.error("[Kepler Reach] Winged Space Semi frame update failed:", semiMovementError);
-            }
-          }
+          WingedSpaceSemiMovementService.update(delta); // Outer render-loop guard handles and reports any exception.
           if (onFoot && !buggyMode) {
             navReadout.style.width = "auto";
             navReadout.style.maxWidth = "min(360px, calc(100% - 16px))";
