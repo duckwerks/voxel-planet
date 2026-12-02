@@ -1,0 +1,67 @@
+name: Headless Kepler Reach smoke test
+on:
+  push:
+    branches:
+      - modularization/v0.6.95
+    paths:
+      - 'KEPLER-REACH_v0.6.95-modular-test-fix3.js'
+      - '.github/workflows/headless-kepler.yml'
+  workflow_dispatch:
+jobs:
+  chromium-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: modularization/v0.6.95
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Run bundle in headless Chromium
+        run: |
+          cat > headless-smoke.cjs <<'EOF'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader']});
+            const page = await browser.newPage({viewport:{width:1600,height:900}});
+            const consoleErrors = [];
+            const pageErrors = [];
+            page.on('console', msg => { if (msg.type()==='error') consoleErrors.push(msg.text()); });
+            page.on('pageerror', err => pageErrors.push(String(err.stack||err)));
+            page.on('requestfailed', req => consoleErrors.push('REQUEST FAILED '+req.url()+' '+req.failure()?.errorText));
+            await page.setContent('<!doctype html><html><head><meta charset="utf-8"><title>Kepler Reach headless smoke</title></head><body style="margin:0;background:#11152a"></body></html>', {waitUntil:'domcontentloaded'});
+            await page.addScriptTag({path:'KEPLER-REACH_v0.6.95-modular-test-fix3.js'});
+            await page.waitForTimeout(45000);
+            const state = await page.evaluate(() => ({
+              title: document.title,
+              version: window.KeplerReach?.version || window.KeplerReach?.state?.version || null,
+              apiPresent: !!window.KeplerReach,
+              bodyText: (document.body.innerText||'').slice(0,12000),
+              canvasCount: document.querySelectorAll('canvas').length,
+              engineErrors: [...document.querySelectorAll('body *')].map(e=>e.innerText||'').filter(t=>/ENGINE ERROR/i.test(t)).slice(0,20)
+            }));
+            await page.screenshot({path:'headless-kepler.png',fullPage:true});
+            const report={state,consoleErrors,pageErrors};
+            require('fs').writeFileSync('headless-report.json',JSON.stringify(report,null,2));
+            console.log(JSON.stringify(report,null,2));
+            await browser.close();
+            const haystack=JSON.stringify(report);
+            if (/already registered|ENGINE ERROR|planetaryRegionIdentity is not defined/i.test(haystack)) process.exit(2);
+            if (!state.apiPresent || state.canvasCount<1) process.exit(3);
+          })().catch(e=>{console.error(e);process.exit(1)});
+          EOF
+          node headless-smoke.cjs
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: headless-kepler-evidence
+          path: |
+            headless-report.json
+            headless-kepler.png
+            headless-smoke.cjs
