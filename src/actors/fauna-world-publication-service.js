@@ -1,28 +1,32 @@
-// Publishes planetary fauna into One World without becoming another
-// population store. ambientFauna remains the sole authoritative live roster.
-const FaunaWorldPublicationService = Object.freeze({
-  publish(creature) {
+// Publishes planetary fauna into One World and the shared physical-body ledger.
+// ambientFauna remains the sole authoritative live population roster.
+const FaunaWorldPublicationService = (() => {
+  function publish(creature) {
     if(!creature||!creature.group)return null;
     const id=String(creature.id||creature.group.name||creature.group.uuid||"");
     if(!id)return null;
-    return WorldService.registerEntity(creature.group,{
-      id,kind:"fauna",name:creature.kind||"Fauna",
-      tags:["actor","living-actor","fauna",String(creature.kind||"unknown")],
-      persistence:"world",material:"living-organism",
-      metadata:{species:String(creature.kind||"unknown"),ecology:"planetary"},
-      state:{alive:true}
+    const physics=creature.group.userData&&creature.group.userData.krPhysicsProfile||{};
+    return PhysicalBodyRegistryService.register(creature.group,{
+      id,kind:"animal",worldKind:"fauna",
+      massKg:physics.massKg??1,densityKgM3:physics.densityKgM3??980,
+      structuralStrength:physics.structuralStrength??0.6,material:"living-organism",
+      worldTags:["actor","living-actor","fauna",String(creature.kind||"unknown")],
+      worldMetadata:{species:String(creature.kind||"unknown"),ecology:"planetary"},
+      worldState:{alive:true},worldPersistence:"world"
     });
-  },
-  remove(creatureOrId) {
+  }
+  function remove(creatureOrId) {
     const id=typeof creatureOrId==="string"?creatureOrId:creatureOrId&&creatureOrId.id;
-    return id?WorldService.removeEntity(String(id)):false;
-  },
-  clear(creatures) {
+    if(!id)return false;
+    const key=String(id);
+    const worldRemoved=WorldService.removeEntity(key);
+    const bodyRemoved=PhysicalBodyRegistryService.remove(key);
+    return worldRemoved||bodyRemoved;
+  }
+  function clear(creatures) {
     let removed=0;
-    for(const creature of creatures||[]) {
-      const id=creature&&creature.id;
-      if(id&&WorldService.removeEntity(String(id)))removed++;
-    }
+    for(const creature of creatures||[])if(remove(creature))removed++;
     return removed;
   }
-});
+  return Object.freeze({publish,remove,clear});
+})();
