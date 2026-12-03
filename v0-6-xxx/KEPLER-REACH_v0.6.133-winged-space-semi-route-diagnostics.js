@@ -1477,6 +1477,7 @@ const WingedSpaceSemiMovementService = (() => {
       operational:!!(entity&&entity.state&&entity.state.operational!==false),
       worldPosition:world.toArray(),localPosition:truck.position.toArray(),
       stats:{...stats,last:stats.last?{...stats.last}:null},
+      movementStatsUnits:"world units; translationMeters is a retained legacy alias, not metres",
       collisionProfile:{radius:collisionProfile.radius,height:collisionProfile.height,
         maxSubstepDistance:collisionProfile.maxSubstepDistance,probeCount:collisionProfile.localProbeOffsets.length}};
   }
