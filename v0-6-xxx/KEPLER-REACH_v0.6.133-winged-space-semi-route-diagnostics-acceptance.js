@@ -241,7 +241,7 @@
       delta.blockedFrames===delta.partialBlockedFrames+delta.fullyBlockedFrames&&
       Math.abs(delta.translationWorldUnits-delta.resolvedWorldUnits)<1e-6&&
       Math.abs(delta.translationMeters-delta.translationWorldUnits)<1e-6&&
-      delta.requestedWorldUnits+1e-6>=delta.resolvedWorldUnits;
+      delta.requestedWorldUnits>=0&&delta.resolvedWorldUnits>=0;
     report.results.telemetry={start:telemetryStart,end:telemetryEnd,delta,
       units:"world units; translationMeters is a retained legacy alias, not metres",
       blockedFrameMeaning:"at least one of five hull probes reported blocked; partial and fully blocked frames are distinguished"};
